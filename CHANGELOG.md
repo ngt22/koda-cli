@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   maximum (ties by uid), so every machine converges on the same numbers.
   `koda push`/`koda pull` commit the move. `koda resolve`, `.koda/conflicts.json`
   and exit code 5 are removed. `koda pull` now rebases with `--autostash`.
+- `--json` output no longer includes `id` (an internal cache row number that
+  differed between machines and changed on cache rebuild); `--sort-by id` is
+  gone. Use `uid` as the stable identifier.
+- `KODA_DB_PATH_OVERRIDE` is renamed `KODA_VAULT_PATH_OVERRIDE`; the old name
+  is still honored.
 
 ### Added
 - `koda --update` / `koda update` self-update: detects the install method

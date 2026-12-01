@@ -61,7 +61,7 @@ def get_vault() -> Path:
     if not vault_path_allowed(cfg.vault_path):
         exit_error(
             f"Refusing to use vault.path {cfg.vault_path!r}: must be a directory under "
-            "$HOME. Set KODA_DB_PATH_OVERRIDE=1 to allow another location."
+            "$HOME. Set KODA_VAULT_PATH_OVERRIDE=1 to allow another location."
         )
     return Path(cfg.vault_path).expanduser()
 

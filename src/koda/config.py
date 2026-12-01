@@ -66,7 +66,8 @@ EXAMPLE_TEMPLATE = (
 )
 
 
-PATH_OVERRIDE_ENV = "KODA_DB_PATH_OVERRIDE"
+# KODA_DB_PATH_OVERRIDE is the pre-0.6 name, still honored.
+PATH_OVERRIDE_ENVS = ("KODA_VAULT_PATH_OVERRIDE", "KODA_DB_PATH_OVERRIDE")
 
 # vault.path must not point into these: koda writes files and runs git init there.
 _HOME_DENYLIST = (
@@ -83,7 +84,7 @@ _HOME_DENYLIST = (
 
 def vault_path_allowed(v: Any) -> bool:
     """Under $HOME and outside sensitive dot-dirs, unless the override env var is set."""
-    if os.getenv(PATH_OVERRIDE_ENV):
+    if any(os.getenv(name) for name in PATH_OVERRIDE_ENVS):
         return True
     if not isinstance(v, str) or not v.strip():
         return False
@@ -197,7 +198,7 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         str,
         vault_path_allowed,
         "must be a directory under $HOME, outside sensitive dirs like ~/.ssh; "
-        "set KODA_DB_PATH_OVERRIDE=1 to allow another location",
+        "set KODA_VAULT_PATH_OVERRIDE=1 to allow another location",
     ),
     "exec.shell": FieldSpec(
         str,

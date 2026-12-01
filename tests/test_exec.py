@@ -17,7 +17,7 @@ ENV_KEYS = ("PATH", "HOME")
 def _base_env(tmp_path, vault):
     env = {k: os.environ[k] for k in ENV_KEYS if k in os.environ}
     env["KODA_VAULT_PATH"] = str(vault)
-    env["KODA_DB_PATH_OVERRIDE"] = "1"  # allow the temp vault outside $HOME
+    env["KODA_VAULT_PATH_OVERRIDE"] = "1"  # allow the temp vault outside $HOME
     env["KODA_CONFIG_PATH"] = str(tmp_path / "nonexistent.toml")
     return env
 

@@ -55,7 +55,7 @@ def test_get_db_is_lazy_and_cached(monkeypatch, tmp_path):
 
     # A temp vault lives outside $HOME; the override env lets tests use it
     # (the same escape hatch CI relies on).
-    monkeypatch.setenv("KODA_DB_PATH_OVERRIDE", "1")
+    monkeypatch.setenv("KODA_VAULT_PATH_OVERRIDE", "1")
     monkeypatch.setattr(runtime, "_db", None)
     monkeypatch.setattr(runtime, "get_config", lambda: cfg)
 
@@ -73,6 +73,7 @@ def test_get_db_rejects_vault_outside_home(monkeypatch):
     cfg = Config()
     cfg.vault_path = "/tmp/evil-vault"
 
+    monkeypatch.delenv("KODA_VAULT_PATH_OVERRIDE", raising=False)
     monkeypatch.delenv("KODA_DB_PATH_OVERRIDE", raising=False)
     monkeypatch.setattr(runtime, "_db", None)
     monkeypatch.setattr(runtime, "get_config", lambda: cfg)

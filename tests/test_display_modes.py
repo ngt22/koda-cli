@@ -248,7 +248,6 @@ def test_list_columns_config_accepts_title():
 
 def _make_row(idx=0, content="", title=None, shortcut=None, tags=""):
     return MemoRow(
-        id=1,
         uid=f"uid{idx:04d}",
         idx=idx,
         shortcut=shortcut,

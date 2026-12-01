@@ -19,14 +19,14 @@ def vault(tmp_path, monkeypatch):
     """A fresh vault at ``<tmp>/vault`` with ``entries/`` created.
 
     Sets ``KODA_VAULT_PATH`` at the temp vault, allows the out-of-$HOME path via
-    ``KODA_DB_PATH_OVERRIDE``, points the config at a nonexistent file, and
+    ``KODA_VAULT_PATH_OVERRIDE``, points the config at a nonexistent file, and
     resets the four ``koda.runtime`` lazy singletons so nothing leaks between
     tests. Returns the vault ``Path``.
     """
     vault_dir = tmp_path / "vault"
     (vault_dir / "entries").mkdir(parents=True)
     monkeypatch.setenv("KODA_VAULT_PATH", str(vault_dir))
-    monkeypatch.setenv("KODA_DB_PATH_OVERRIDE", "1")
+    monkeypatch.setenv("KODA_VAULT_PATH_OVERRIDE", "1")
     monkeypatch.setenv("KODA_CONFIG_PATH", str(tmp_path / "none.toml"))
     monkeypatch.setattr(runtime, "_config", None)
     monkeypatch.setattr(runtime, "_config_sources", None)
