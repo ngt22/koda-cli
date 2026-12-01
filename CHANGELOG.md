@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+- Duplicate display indices are fixed automatically instead of pausing sync:
+  the entry created first keeps the idx and the other moves past the current
+  maximum (ties by uid), so every machine converges on the same numbers.
+  `koda push`/`koda pull` commit the move. `koda resolve`, `.koda/conflicts.json`
+  and exit code 5 are removed. `koda pull` now rebases with `--autostash`.
+
 ### Added
 - `koda --update` / `koda update` self-update: detects the install method
   (uv tool, pipx, or pip) and runs the matching upgrade command.
@@ -16,13 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `koda diff`: read-only pre-sync check showing local vs remote changes with
   action hints (`koda push` / `koda pull`); prints "In sync with the remote."
   when there is nothing to do.
-- `koda resolve`: resolves duplicate display indices across machines. When
-  `koda push`/`koda pull` detects two entries sharing an `idx`, sync pauses
-  (exit code 5) and the conflict is recorded instead of being silently
-  resolved; `koda resolve` keeps a chosen winner (interactive fzf / numbered
-  prompt, or `--ours`/`--theirs` for non-interactive) and moves the rejected
-  side to the next free index. `koda push` then publishes the resolved version
-  so every machine converges.
 
 ### Changed
 - Internal cleanup: removed SQLite-era dead code (unused constants, the old

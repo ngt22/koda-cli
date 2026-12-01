@@ -112,7 +112,7 @@ def main(
 
 # Command modules register themselves on ``app`` at import, so they must follow it.
 from .commands import exec as _exec  # noqa: E402,F401
-from .commands import git, index, manage, memo, resolve  # noqa: E402,F401
+from .commands import git, index, manage, memo  # noqa: E402,F401
 from .commands import update as _update  # noqa: E402,F401
 
 if __name__ == "__main__":

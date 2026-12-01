@@ -4,9 +4,8 @@ import typer
 
 from ..cli_utils import entries, exit_error
 from ..main import app
-from ..md_store import read_entry, write_entry
 from ..models import MemoRow
-from ..reconcile import sync_path
+from ..reconcile import apply_idx
 from ..runtime import console, get_db, get_entries_dir, init_db
 
 
@@ -16,22 +15,7 @@ def _rows_by_idx() -> tuple[list[MemoRow], dict[int, MemoRow]]:
 
 
 def _apply_idx(changes: dict[str, int]) -> None:
-    entries_dir = get_entries_dir()
-    db = get_db()
-    for uid, new_idx in changes.items():
-        rel = db.path_for(uid)
-        if not rel:
-            continue
-        path = entries_dir / rel
-        if not path.exists():
-            continue
-        entry = read_entry(path)
-        if entry.idx == new_idx:
-            continue
-        entry.uid = uid
-        entry.idx = new_idx
-        write_entry(entries_dir, entry, path=path)
-        sync_path(db, entries_dir, path, blessed=False)
+    apply_idx(get_db(), get_entries_dir(), changes)
 
 
 @app.command(name="move", rich_help_panel="Index")

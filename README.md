@@ -122,7 +122,6 @@ Grouped the same way as `koda --help`.
 | [`push`](#push-and-pull) | — | Commit & push the vault's `.md` entries (`-n` previews without writing) |
 | [`pull`](#push-and-pull) | — | Pull `.md` entries and reconcile the cache |
 | [`diff`](#push-and-pull) | — | Read-only local-vs-remote check with action hints |
-| [`resolve`](#push-and-pull) | — | Resolve duplicate display indices from a sync conflict |
 
 **Data**
 
@@ -857,7 +856,7 @@ and compare, and never modify the vault, commit, or push.
 
 Concurrent edits to the *same* entry surface as an **ordinary git file conflict** on that one `.md` — resolve it with your usual git workflow, then run any `koda` command to reconcile.
 
-When two machines each add an entry that lands on the same display index, `koda push`/`koda pull` detect the duplicate `idx`, skip auto-resolution, and pause with exit code 5. `koda resolve` walks you through each conflict — pick which entry keeps the index (interactive fzf/numbered prompt, or `--ours`/`--theirs` non-interactively) and the rejected side is moved to the next free index. Run `koda push` again to publish the resolved version; the other machines then converge on `koda pull` (entries that changed index are reported as moved).
+When two machines each add an entry that lands on the same display index, koda fixes it automatically: the entry created first keeps the index and the other moves to the next index after the current maximum (ties break by uid). The rule is deterministic, so every machine makes the same move. `koda push`/`koda pull` commit the move and report it (`idx 32 was shared — moved 'deploy' to 45.`); sync never pauses for it.
 
 > **Security note**: entries are stored as **plaintext `.md` files** committed to the repo.
 > Any passwords, tokens, or secrets stored in koda will be committed to the sync
@@ -888,12 +887,11 @@ koda pull --dry-run   # (or -n) show incoming changes without applying them
 
 koda resolves the remote automatically: it uses the current branch's upstream when set, otherwise it runs `git push -u <remote> <branch>` on the first push to create one (`origin` if present, else the first listed remote).
 
-The sync payload is uid-sorted, so concurrent edits to *different* entries
-usually merge cleanly at the Git level. If the **same** entry is edited on two
-machines before either pushes, `git pull --rebase` hits a conflict and
-`koda push`/`koda pull` fails with "Resolve conflicts there, then retry".
-Resolution is manual: edit `koda-sync.jsonl` inside the sync clone to keep the
-desired line(s), commit, and re-run the command.
+Each entry is its own file, so concurrent edits to *different* entries merge
+cleanly. If the **same** entry is edited on two machines before either pushes,
+`git pull --rebase` stops on that file and koda prints the vault path with the
+`git rebase --continue` / `--abort` commands to finish by hand. `koda pull`
+stashes uncommitted local edits around the rebase (`--autostash`).
 
 ### Remote trust boundary
 

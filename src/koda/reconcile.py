@@ -1,4 +1,4 @@
-"""Reconcile ``entries/*.md`` (truth) into the cache on every run, and detect idx conflicts.
+"""Reconcile ``entries/*.md`` (truth) into the cache on every run, and fix shared idx.
 
 Trust: a body that no longer matches koda's ``blessed_hash`` (or a file koda never wrote)
 becomes ``source='remote'`` and gates ``koda x``. Only top-level ``entries/*.md`` is scanned.
@@ -9,7 +9,11 @@ from pathlib import Path
 from .cli_utils import stderr_console
 from .db import MemoDatabase
 from .md_store import MdEntry, ensure_uid, read_entry, write_entry
-from .models import now_str
+from .models import MemoRow, now_str
+
+
+def _first_line(content: str | None) -> str:
+    return ((content or "").splitlines() or [""])[0][:60]
 
 
 def _normalize(entry: MdEntry, now: str, next_idx: int) -> bool:
@@ -65,8 +69,12 @@ def _upsert(
     )
 
 
-def reconcile_all(db: MemoDatabase, entries_dir: Path, *, force: bool = False) -> None:
-    """Scan ``entries_dir`` into the cache; mtime-gated unless ``force``. Trust state is kept."""
+def reconcile_all(
+    db: MemoDatabase, entries_dir: Path, *, force: bool = False
+) -> list[tuple[MemoRow, int, int]]:
+    """Scan ``entries_dir`` into the cache (mtime-gated unless ``force``), then fix shared idx.
+
+    Returns the idx moves made as ``(row, old_idx, new_idx)``."""
     manifest = db.manifest()
     by_path = {info["path"]: uid for uid, info in manifest.items()}
     now = now_str()
@@ -117,6 +125,12 @@ def reconcile_all(db: MemoDatabase, entries_dir: Path, *, force: bool = False) -
         if uid not in seen_uids and info["path"] not in present:
             db.delete_by_uid(uid)
 
+    moves = resolve_idx_duplicates(db, entries_dir)
+    for row, old, new in moves:
+        label = row.shortcut or row.title or _first_line(row.content)
+        stderr_console.print(f"[yellow]idx {old} was shared — moved {label!r} to {new}.[/yellow]")
+    return moves
+
 
 def sync_path(db: MemoDatabase, entries_dir: Path, path: Path, *, blessed: bool) -> MdEntry:
     """Reflect one file into the cache. ``blessed=True`` marks its current body as reviewed."""
@@ -150,44 +164,37 @@ def compute_sync_diff(before: dict[str, int], after: dict[str, int]) -> dict[str
     return {"added": added, "removed": removed, "moved": moved}
 
 
-def find_conflicts(db: MemoDatabase) -> list[dict]:
-    """``[{idx, entries: [entry_dict]}]`` for every idx held by more than one entry."""
-    by_idx: dict[int, list] = {}
+def apply_idx(db: MemoDatabase, entries_dir: Path, changes: dict[str, int]) -> None:
+    """Rewrite frontmatter ``idx`` per ``{uid: new_idx}``; trust and modified_at are untouched."""
+    for uid, new_idx in changes.items():
+        rel = db.path_for(uid)
+        if not rel:
+            continue
+        path = entries_dir / rel
+        if not path.exists():
+            continue
+        entry = read_entry(path)
+        if entry.idx == new_idx:
+            continue
+        entry.uid = uid
+        entry.idx = new_idx
+        write_entry(entries_dir, entry, path=path)
+        sync_path(db, entries_dir, path, blessed=False)
+
+
+def resolve_idx_duplicates(db: MemoDatabase, entries_dir: Path) -> list[tuple[MemoRow, int, int]]:
+    """Give every shared idx to its oldest entry (created_at, then uid); move the rest to fresh
+    indices after the current maximum. Deterministic, so every machine makes the same moves."""
+    by_idx: dict[int, list[MemoRow]] = {}
     for row in db.get_memos(sort_by="idx"):
         by_idx.setdefault(row.idx, []).append(row)
-    groups = []
-    for idx, rows in sorted(by_idx.items()):
-        if len(rows) <= 1:
-            continue
-        entries = [
-            {
-                "uid": row.uid,
-                "path": db.path_for(row.uid) or "",
-                "idx": idx,
-                "shortcut": row.shortcut or "",
-                "tags": row.tags or "",
-                "title": row.title or "",
-                "content": row.content or "",
-                "created_at": row.created_at or "",
-                "side": None,
-                "prev_idx": None,
-            }
-            for row in rows
-        ]
-        groups.append({"idx": idx, "entries": entries})
-    return groups
-
-
-def annotate_groups(groups: list[dict], before: dict[str, int]) -> list[dict]:
-    """Mark each entry ``ours`` (held this idx in ``before``) or ``theirs``. Mutates ``groups``."""
-    for group in groups:
-        idx = group["idx"]
-        for e in group["entries"]:
-            uid = e["uid"]
-            if before.get(uid) == idx:
-                e["side"] = "ours"
-                e["prev_idx"] = idx
-            else:
-                e["side"] = "theirs"
-                e["prev_idx"] = before.get(uid)
-    return groups
+    next_free = max(by_idx, default=-1) + 1
+    moves: list[tuple[MemoRow, int, int]] = []
+    for idx in sorted(by_idx):
+        group = sorted(by_idx[idx], key=lambda r: (r.created_at or "", r.uid))
+        for row in group[1:]:
+            moves.append((row, idx, next_free))
+            next_free += 1
+    if moves:
+        apply_idx(db, entries_dir, {row.uid: new for row, _, new in moves})
+    return moves
