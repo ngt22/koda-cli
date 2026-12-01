@@ -1,7 +1,7 @@
 # koda examples
 
 A collection of concrete examples across different domains. For a quick start,
-see the [highlights in the README](README.md#example-uses).
+see the [README](README.md).
 
 ## Contents
 
@@ -267,7 +267,7 @@ koda r pybase >> Dockerfile
 The vault (`~/.koda-cli`) is itself a git repository, so `koda push` commits and
 pushes your `entries/*.md` and `koda pull` pulls and reconciles them. The
 examples below assume you have added a remote once — see
-[Git sync](README.md#git-sync-multi-machine-sharing-via-github) for setup
+[Git sync](docs/sync.md) for setup
 (`git -C ~/.koda-cli remote add origin <url>`, then `koda push`).
 
 **Share your public SSH key across machines**

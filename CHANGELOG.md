@@ -39,6 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--sort-by` help lists every valid column; git hints show the actual vault
   path instead of `~/.koda-cli`.
 
+### Documentation
+- README trimmed to overview, install and quick reference (1,027 → ~215
+  lines); details moved to `docs/commands.md`, `docs/storage.md`,
+  `docs/configuration.md`, `docs/sync.md` and `docs/security.md`.
+- Install instructions no longer pin the nonexistent `v0.5.0` tag.
+- Removed leftovers from the pre-Markdown sync design (JSONL payload,
+  "deletions are not synced").
+
 ### Fixed
 - `koda tag` and `koda copy` no longer mark an unreviewed `source=remote`
   entry as trusted. Tagging preserves the entry's trust state, and a copy of a
