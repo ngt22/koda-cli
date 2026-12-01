@@ -30,16 +30,7 @@ body:
     attributes:
       label: koda version
       description: Output of `koda --version`.
-      placeholder: "koda version: 1.2.0"
-    validations:
-      required: true
-  - type: dropdown
-    id: backend
-    attributes:
-      label: Database backend
-      options:
-        - local (sqlite)
-        - turso (libsql)
+      placeholder: "koda version: 0.5.2"
     validations:
       required: true
   - type: input

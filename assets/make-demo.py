@@ -16,7 +16,9 @@ import json
 import os
 import pty
 import select
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 COLS, ROWS = 92, 22
@@ -68,10 +70,12 @@ def run_pty(cmd: str, env: dict[str, str]) -> str:
 def main() -> int:
     out_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("assets/demo.cast")
 
+    # Throwaway vault and config, so the demo never touches the real ~/.koda-cli.
     env = dict(os.environ)
-    db = Path.home() / ".local" / "share" / "koda" / "demo.db"
-    env["KODA_DB_PATH"] = str(db)
-    db.unlink(missing_ok=True)
+    vault = Path(tempfile.mkdtemp(prefix="koda-demo-"))
+    env["KODA_VAULT_PATH"] = str(vault)
+    env["KODA_VAULT_PATH_OVERRIDE"] = "1"  # the temp dir is outside $HOME
+    env["KODA_CONFIG_PATH"] = str(vault / "config.toml")
 
     events: list[list] = []
     t = 0.0
@@ -93,6 +97,7 @@ def main() -> int:
     emit(PROMPT)
     t += END_PAUSE
     emit("")
+    shutil.rmtree(vault, ignore_errors=True)
 
     header = {"version": 2, "width": COLS, "height": ROWS, "title": "koda-cli"}
     with out_path.open("w") as f:

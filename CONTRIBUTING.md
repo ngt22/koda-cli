@@ -6,7 +6,7 @@ need to send a pull request.
 ## Development setup
 
 koda is a [uv](https://docs.astral.sh/uv/) + hatchling project targeting Python
-3.10–3.12.
+3.10–3.13.
 
 ```bash
 # Clone and create an editable environment in .venv
@@ -18,13 +18,13 @@ uv sync                       # installs runtime + dev dependencies
 uv run koda --help
 
 # Install globally the way a user would (optional)
-uv tool install ".[turso]"    # the turso extra is optional
+uv tool install .
 ```
 
 ## Running checks
 
 There is no Makefile; run the tools directly. CI runs exactly these on Python
-3.10/3.11/3.12, so green locally means green in CI.
+3.10–3.13 (Linux, plus 3.12 on macOS), so green locally means green in CI.
 
 ```bash
 uv run pytest                 # tests (with coverage; fails under 60%)
@@ -67,7 +67,7 @@ Before opening a PR, make sure:
 - [ ] `uv run pytest` passes
 - [ ] New behavior has tests
 - [ ] `CHANGELOG.md` has an entry under `## [Unreleased]` (see below)
-- [ ] User-facing changes are reflected in `README.md`
+- [ ] User-facing changes are reflected in `README.md` and `docs/`
 
 ## Changelog
 
@@ -84,17 +84,19 @@ by `Added` / `Changed` / `Fixed` / `Removed`.
 
   ```json
   {
-    "id": 1, "uid": "abc1234", "idx": 0,
+    "uid": "a1b2c3d4e5f6a7b8", "idx": 0,
     "content": "…", "tags": ["work", "home"],
-    "shortcut": null, "created_at": "…", "modified_at": "…"
+    "shortcut": null, "created_at": "…", "modified_at": "…",
+    "source": "local", "title": null, "description": null
   }
   ```
 
-  Note `tags` is a list (split on the stored comma separator).
+  Note `tags` is a list (split on the stored comma separator). The user-facing
+  description of each key is in
+  [docs/commands.md](docs/commands.md#scripting-json-exit-codes-no-terminal);
+  keep the two in step when the schema changes.
 
 - `koda config --json` → a hierarchical object `{section: {key: value}}`.
-  `turso.token` is always emitted as `"****"`; use `koda config get turso.token`
-  for the raw value.
 
 ## Language policy
 

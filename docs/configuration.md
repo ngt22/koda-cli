@@ -20,11 +20,12 @@ path = "~/.koda-cli"   # directory holding entries/*.md and the .koda/ cache; op
 
 [exec]
 shell = "sh"      # shell used by exec — restricted to: sh, bash, zsh, fish
+confirm_remote = true   # ask before `koda x` runs an unreviewed (source=remote) entry
 ```
 
 Priority order: **CLI flags > environment variables > config file > built-in defaults**
 
-> **Security**: `exec.shell` is restricted to an allowlist (`sh`, `bash`, `zsh`, `fish`) that must resolve to an installed executable. This prevents a tampered config from redirecting `koda x` to an arbitrary binary. The config file (`config.toml`) and the cache database are created with `0600` permissions and their parent directories with `0700`. The `vault.path` must resolve to a directory under `$HOME` (set `KODA_VAULT_PATH_OVERRIDE=1` to allow another location for CI/tests).
+> **Security**: the file name of `exec.shell` must be one of `sh`, `bash`, `zsh`, `fish`, and it must resolve to an installed executable. This catches typos and arbitrary binary names; a full path to a different binary with one of those names still passes. `vault.path` must resolve to a directory under `$HOME` and outside `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config`, `~/.kube`, `~/.docker`, `~/.gcloud` and `~/.azure` (`KODA_VAULT_PATH_OVERRIDE=1` switches that check off, for CI/tests). `koda config set`/`unset` write `config.toml` as `0600` in a `0700` directory; a file first created by `koda config edit` keeps your umask's default. Setting `exec.confirm_remote = false` removes the confirmation before unreviewed entries run — read [Remote trust boundary](sync.md#remote-trust-boundary) first. The full picture is in [Security model](security.md).
 
 ## Environment variables
 
@@ -33,6 +34,6 @@ Priority order: **CLI flags > environment variables > config file > built-in def
 | `KODA_VAULT_PATH` | Override the vault directory (overrides `vault.path` in config) |
 | `KODA_DEFAULT_CMD` | Override `defaults.cmd` for this session |
 | `KODA_CONFIG_PATH` | Override config file path |
-| `KODA_VAULT_PATH_OVERRIDE` | Set to `1` to allow a vault outside `$HOME` (CI/tests). The old name `KODA_DB_PATH_OVERRIDE` still works |
+| `KODA_VAULT_PATH_OVERRIDE` | Set to `1` to skip the `vault.path` location check, so a vault outside `$HOME` — or inside a protected directory such as `~/.ssh` — is accepted (CI/tests). Any non-empty value counts, even `0`. The old name `KODA_DB_PATH_OVERRIDE` still works |
 | `KODA_FZF_OPTS`         | Extra flags passed to `fzf` by `pick` (e.g. `--height 40% --layout reverse`) |
 | `EDITOR`                | Editor for `add`, `edit`, and `config edit` (default: `vim`) |

@@ -48,10 +48,10 @@ koda sits between a snippet manager and a note tool: it keeps arbitrary text the
 
 **Other**
 
-- **Markdown-native storage**: Each entry is a plain `.md` file (`~/.koda-cli/entries/<slug>.md`) with YAML frontmatter and a verbatim body — editable in Obsidian, any editor, or by an AI agent. SQLite is only a hidden, disposable cache (`~/.koda-cli/.koda/cache.db`), rebuilt from the files.
-- **Cross-machine sync**: The vault is itself a git repo; `push`/`pull` sync the `.md` entries via a private repository — the same store on every machine.
+- **Markdown-native storage**: Each entry is a plain `.md` file (`~/.koda-cli/entries/<slug>.md`) with YAML frontmatter and a verbatim body — editable in Obsidian, any editor, or by an AI agent. SQLite is only a hidden cache (`~/.koda-cli/.koda/cache.db`) rebuilt from the files, plus this machine's record of which entries you have reviewed.
+- **Cross-machine sync**: The vault is itself a git repo; `push`/`pull` sync it via a private repository — the same store on every machine. Entries are plaintext, so keep secrets out of koda and keep the sync repository private.
 - **Display index**: Stable `uid` (first 16 hex chars of SHA1 over content + creation timestamp) plus user-controlled `idx`. Reorder with `move`/`swap`; close gaps with `compact`.
-- **uid collision caveat**: The `uid` is derived from content + creation time (second granularity), so two entries created in the same second with identical content share a `uid` and merge into one entry during Git sync. Avoid creating identical entries within the same second if you rely on sync.
+- **uid collision caveat**: The `uid` is derived from content + creation time (second granularity), so two entries saved in the same second with identical content get the same `uid`. Both files are written, but only one entry shows up and koda warns on every command until you delete one of the two files or change its `uid` by hand. Scripts that save the same text repeatedly should leave a second between saves.
 - **Editor-friendly**: Data under `~/.koda-cli/` (open it in Obsidian), config under `~/.config/koda/`.
 - **Configurable defaults**: Persist preferences in `~/.config/koda/config.toml`.
 
@@ -66,7 +66,7 @@ koda sits between a snippet manager and a note tool: it keeps arbitrary text the
 koda a "git log --oneline --graph --decorate --all" -t git -s glog
 
 # From now on, just:
-koda x 1        # run by index
+koda x 0        # run by index (the first entry is 0)
 koda x glog     # or by shortcut
 koda p -x       # or pick interactively with fzf and execute
 ```
@@ -88,7 +88,7 @@ Grouped the same way as `koda --help`.
 | [`copy`](docs/commands.md#copy) | `c` | Duplicate an entry |
 | [`edit`](docs/commands.md#edit) | `e` | Open entry in `$EDITOR` |
 | [`list`](docs/commands.md#list) | `l` | List and filter entries |
-| [`show`](docs/commands.md#show) | `s` | Display entry with full metadata |
+| [`show`](docs/commands.md#show) | `s` | Display an entry with its metadata |
 | [`raw`](docs/commands.md#raw--body-only-output) | `r` | Print entry body to stdout |
 | [`tag`](docs/commands.md#tag) | `t` | Batch-add or remove tags |
 | [`exec`](docs/commands.md#execute-exec--run-a-saved-command) | `x` | Run a saved entry as a shell command |
@@ -98,16 +98,9 @@ Grouped the same way as `koda --help`.
 
 | Command | Alias | Description |
 |---|---|---|
-| [`push`](docs/sync.md#push-and-pull) | — | Commit & push the vault's `.md` entries (`-n` previews without writing) |
+| [`push`](docs/sync.md#push-and-pull) | — | Commit & push the vault (`-n` previews without committing or pushing) |
 | [`pull`](docs/sync.md#push-and-pull) | — | Pull `.md` entries and reconcile the cache |
-| [`diff`](docs/sync.md#push-and-pull) | — | Read-only local-vs-remote check with action hints |
-
-**Data**
-
-| Command | Alias | Description |
-|---|---|---|
-| [`migrate`](docs/storage.md#migrating-from-the-sqlite-store) | — | One-time import of a legacy `koda.db` → `.md` files |
-| [`reindex`](docs/storage.md#reindex) | — | Rebuild the cache from the `.md` files |
+| [`diff`](docs/sync.md#push-and-pull) | — | Local-vs-remote check with action hints (no commit, no push) |
 
 **Index**
 
@@ -118,14 +111,21 @@ Grouped the same way as `koda --help`.
 | [`swap`](docs/commands.md#reorder-entries-move-swap-shift-compact) | `w` | Swap display positions of two entries |
 | [`compact`](docs/commands.md#reorder-entries-move-swap-shift-compact) | `k` | Reassign indices to 0..n-1 |
 
+**Data**
+
+| Command | Alias | Description |
+|---|---|---|
+| [`migrate`](docs/storage.md#migrating-from-the-sqlite-store) | — | One-time import of a legacy `koda.db` → `.md` files |
+| [`reindex`](docs/storage.md#reindex) | — | Rebuild the cache from the `.md` files |
+
 **Config**
 
 | Command | Alias | Description |
 |---|---|---|
 | [`config`](docs/commands.md#configuration-config) | `g` | Read/write configuration |
-| [`update`](#update) | — | Update koda to the latest version (uv / pipx / pip) |
+| [`update`](#update) | — | Update koda to the latest version (uv / pipx) |
 
-Single-letter aliases are reserved and cannot be used as entry shortcuts.
+Single-letter aliases are reserved and cannot be used as entry shortcuts. Also avoid all-digit shortcuts (a numeric ref is always read as an index) and subcommand names (`koda list` runs the command; `koda r list` still finds the entry).
 
 ### Options
 
@@ -138,7 +138,7 @@ Single-letter aliases are reserved and cannot be used as entry shortcuts.
 
 ## Installation
 
-**Requirements:** Python 3.10+ on Linux or macOS. `fzf` is optional and only needed for the interactive `pick` command.
+**Requirements:** Python 3.10+ and `git` (used to install koda and for sync) on Linux or macOS. `fzf` is optional and only needed for the interactive `pick` command.
 
 koda is not on PyPI — install it straight from the Git repository:
 
@@ -150,13 +150,14 @@ uv tool install "git+https://github.com/ngt22/koda-cli.git"
 pipx install "git+https://github.com/ngt22/koda-cli.git"
 ```
 
-To pin a release, append a tag such as `@v0.4.0` (see [tags](https://github.com/ngt22/koda-cli/tags)).
+This installs the current `main` branch. There is no tagged release of the Markdown-based koda yet: the only [tag](https://github.com/ngt22/koda-cli/tags), `v0.4.0`, is the previous SQLite version.
 
 ## Update
 
-koda can update itself — `koda --update` (or `koda update`) detects how it was
-installed (uv tool, pipx, or pip) and runs the matching upgrade command. The
-commands below are the manual equivalent and remain available as a fallback.
+koda can update itself — `koda --update` (or `koda update`) detects a uv tool
+or pipx install and runs the matching upgrade command. An install made with the
+commands above follows the latest `main`; an install pinned to a tag stays on
+that tag. The commands below are the manual equivalent.
 
 ```bash
 # uv
@@ -165,6 +166,8 @@ uv tool upgrade koda-cli
 # pipx
 pipx upgrade koda-cli
 ```
+
+Installed with plain `pip`? Don't use self-update: it runs `pip install --upgrade koda-cli`, which asks PyPI, and koda is not published there. Run `pip install --upgrade "git+https://github.com/ngt22/koda-cli.git"` instead.
 
 Coming from the older SQLite-based koda? See [Migrating from the SQLite store](docs/storage.md#migrating-from-the-sqlite-store) to import your old SQLite database into the new Markdown vault.
 
@@ -184,7 +187,7 @@ Data (`~/.koda-cli/`) and config (`~/.config/koda/`) are not removed by the tool
 
 | Topic | Page |
 |---|---|
-| Every command and option, recommended shell aliases | [docs/commands.md](docs/commands.md) |
+| Commands with examples, scripting (JSON, exit codes), shell aliases | [docs/commands.md](docs/commands.md) |
 | Markdown entry format, Obsidian, `migrate`, `reindex` | [docs/storage.md](docs/storage.md) |
 | `config.toml` keys and environment variables | [docs/configuration.md](docs/configuration.md) |
 | Multi-machine sync over Git | [docs/sync.md](docs/sync.md) |
@@ -198,6 +201,7 @@ uv sync                       # editable install of the project + dev tools
 uv run pytest                 # run the test suite
 uv run ruff check src tests   # lint
 uv run ruff format src tests  # auto-format
+uv run mypy                   # static type check
 ```
 
 Lint and format are configured under `[tool.ruff]` in `pyproject.toml`
