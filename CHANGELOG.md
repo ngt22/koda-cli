@@ -82,6 +82,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deterministically reflects the last file (filename order) on every run
   instead of flip-flopping between the two (mtime-gate skip no longer
   overrides a same-scan duplicate).
+- `koda pick -x` no longer crashes with `TypeError: 'OptionInfo' object is not
+  iterable` after an entry is selected (broken since the pick refactor in
+  #138), and `koda pick -e` prints the `Entry [n] updated.` confirmation again.
 
 ## [0.4.0] - 2026-08-10
 
