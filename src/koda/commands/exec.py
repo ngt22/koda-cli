@@ -161,11 +161,12 @@ def _run_pick_action(action: str, ref: str) -> None:
     if action == "show":
         print_memo(resolve_ref(ref))
         return
+    # Direct calls must pass every option: an omitted one stays a truthy typer OptionInfo.
     if action == "edit":
-        memo.edit(ref)
+        memo.edit(ref, quiet=False)
         return
     if action == "exec":
-        exec_memo(ref, None)
+        exec_memo(ref, None, vars=None, force=False, dry_run=False)
         return
     exit_error(f"Unsupported pick action: {action}")
 
