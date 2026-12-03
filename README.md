@@ -22,7 +22,7 @@ uv tool install "git+https://github.com/ngt22/koda-cli.git"
 pipx install "git+https://github.com/ngt22/koda-cli.git"
 ```
 
-This installs the current `main` branch. There is no tagged release of the Markdown-based koda yet: the only [tag](https://github.com/ngt22/koda-cli/tags), `v0.4.0`, is the previous SQLite version.
+This installs the current `main` branch. To install the latest beta release instead, pin it to its [tag](https://github.com/ngt22/koda-cli/tags), for example `uv tool install "git+https://github.com/ngt22/koda-cli.git@v0.6.0"`. Tags before `v0.6.0` are the previous SQLite version.
 
 [Update](#update) and [Uninstall](#uninstall) are described further down.
 
