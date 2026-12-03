@@ -40,14 +40,21 @@ koda stores arbitrary text entries and can execute them as shell commands
   prompt — nothing executes), but it prints the body verbatim and does not strip
   terminal escape sequences; redirect its output to a file when inspecting a
   fully untrusted entry.
-- **Git sync** — `push`/`pull` exchange entries as JSON Lines. The merge is
-  last-writer-wins on `modified_at`, and future-dated timestamps are rejected so
-  a malicious peer cannot force-overwrite local entries. The `source` trust
-  column is local-only and never travels in the payload.
-- **Config** — `exec.shell`, `git.sync_path`, and similar keys are validated to
-  resist redirection to arbitrary binaries or paths via a tampered config file.
-- **Local files** — the database and config live under the user's home directory
-  with restrictive permissions (`0600` for the DB, `0700` for its directory).
+- **Git sync** — `push`/`pull` are plain `git` on the vault's `entries/*.md`
+  files. An entry added or changed by a pull is marked `source=remote` until it
+  is reviewed. That trust state lives only in the local cache and is never
+  written to the synced files. The check covers the entry body and `koda x`
+  only; [Remote trust boundary](docs/sync.md#remote-trust-boundary) lists what
+  it leaves out.
+- **Config** — `exec.shell` (file name from a fixed list of shells) and
+  `vault.path` (under `$HOME`, outside directories such as `~/.ssh`) are
+  validated to catch mistakes. Beyond that, `config.toml` and the environment
+  are trusted input: whoever controls them controls koda.
+- **Local files** — entries are plaintext Markdown files under the user's home
+  directory, created with the user's default permissions; the local cache is
+  `0600` in a `0700` directory. Do not store secrets in koda.
+
+The full table is in [docs/security.md](docs/security.md).
 
 Reports that fall within this threat model are especially welcome. General bugs
 without a security impact should go to the normal

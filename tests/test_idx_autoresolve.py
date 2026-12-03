@@ -192,3 +192,33 @@ def test_pull_commits_idx_moves_locally(tmp_path, bare_remote, monkeypatch):
     idxs = sorted(row.idx for row in runtime.get_db().get_memos())
     assert idxs == [0, 1, 2]
     assert _git_out(machine_b, "status", "--porcelain") == ""
+
+
+def test_deletion_syncs_to_other_machine(tmp_path, bare_remote, monkeypatch):
+    machine_a = tmp_path / "machine-a"
+    machine_a.mkdir()
+    _switch_vault(monkeypatch, machine_a, tmp_path / "a.toml")
+    runtime.init_db()
+    keep = memo._write_new_entry("keep", "", None, None, None)
+    gone = memo._write_new_entry("gone", "", None, None, None)
+    _configure_git(machine_a, bare_remote, "a@example.com", "A")
+    git.push(dry_run=False)
+
+    machine_b = tmp_path / "machine-b"
+    machine_b.mkdir()
+    _configure_git(machine_b, bare_remote, "b@example.com", "B")
+    _checkout_from_remote(machine_b, bare_remote, machine_a)
+    _switch_vault(monkeypatch, machine_b, tmp_path / "b.toml")
+    runtime.init_db()
+    assert runtime.get_db().get_memo_by_uid(gone.uid) is not None
+
+    _switch_vault(monkeypatch, machine_a, tmp_path / "a.toml")
+    runtime.init_db()
+    memo.rm([str(gone.idx)], tag=None, query=None, all_entries=False, force=True)
+    git.push(dry_run=False)
+
+    _switch_vault(monkeypatch, machine_b, tmp_path / "b.toml")
+    runtime.init_db()
+    git.pull(dry_run=False)
+    assert runtime.get_db().get_memo_by_uid(gone.uid) is None
+    assert runtime.get_db().get_memo_by_uid(keep.uid) is not None

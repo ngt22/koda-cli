@@ -1,7 +1,7 @@
 # koda examples
 
 A collection of concrete examples across different domains. For a quick start,
-see the [highlights in the README](README.md#example-uses).
+see the [README](README.md).
 
 ## Contents
 
@@ -63,7 +63,7 @@ Save a kubectl port-forward template; supply service and port at call time.
 
 ```bash
 koda a "kubectl port-forward svc/\${svc} \${port}:80 -n production" -t k8s -s pf
-koda x pf -V svc=api,port=8080
+koda x pf -V svc=api -V port=8080   # one -V per named value
 ```
 
 **Tail error logs from any deployment**
@@ -247,6 +247,8 @@ EOF
 koda x gen -V "Explain HTTP/2 server push"
 ```
 
+`-V` splits a positional value on commas, so wrap a prompt that contains a comma in CSV quotes: `-V '"Compare TCP, UDP and QUIC"'`. The prompt is pasted into the command as plain text before the shell runs, so a quote character (`'` or `"`) in it breaks the command.
+
 **Append a saved snippet to a project file**
 
 Store a reusable multi-line fragment and stream it directly into a file with `koda r`.
@@ -265,10 +267,10 @@ koda r pybase >> Dockerfile
 ## Cross-machine
 
 The vault (`~/.koda-cli`) is itself a git repository, so `koda push` commits and
-pushes your `entries/*.md` and `koda pull` pulls and reconciles them. The
-examples below assume you have added a remote once — see
-[Git sync](README.md#git-sync-multi-machine-sharing-via-github) for setup
-(`git -C ~/.koda-cli remote add origin <url>`, then `koda push`).
+pushes the vault and `koda pull` pulls and reconciles it. The examples below
+assume the one-time setup in [Git sync](docs/sync.md#setup) is done
+(`koda push`, then `git -C ~/.koda-cli remote add origin <url>`, then
+`koda push` again).
 
 **Share your public SSH key across machines**
 
@@ -294,10 +296,13 @@ koda a "kubectl rollout restart deployment/\${svc} -n production" -t k8s -s k8s-
 koda a "aws ssm start-session --target \$1 --region ap-northeast-1" -t aws -s ssm
 koda push
 
-# Machine B — pull and run immediately
+# Machine B — pull, review once, then run
 koda pull
+koda edit k8s-restart              # pulled entries start unreviewed; reviewing trusts it
 koda x k8s-restart -V svc=worker
 ```
+
+Without the `koda edit` step, `koda x` asks for confirmation before running an entry that came from the remote — see [Remote trust boundary](docs/sync.md#remote-trust-boundary).
 
 ---
 
@@ -317,4 +322,5 @@ EOF
 
 koda x llm -V "What is the time complexity of quicksort?"
 koda x llm -V "Summarize the last git commit"
+koda x llm -V '"Compare TCP, UDP and QUIC"'   # CSV-quote a prompt that contains a comma
 ```

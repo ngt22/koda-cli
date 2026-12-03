@@ -1,0 +1,83 @@
+# Storage: Markdown files and the vault
+
+## Markdown file format
+
+Each entry is one plain Markdown file at `~/.koda-cli/entries/<slug>.md`: a YAML frontmatter block followed by the raw body. Only top-level files in `entries/` are scanned — subfolders aren't recursed into, so organize with tags rather than filing entries into Obsidian subfolders.
+
+```markdown
+---
+title: Restart the API deployment
+shortcut: k8s-restart
+tags:
+- k8s
+- prod
+description: Rollout restart with a service placeholder
+created: 2026-07-04 10:30:15
+updated: 2026-07-04 10:30:15
+uid: a1b2c3d4e5f6a7b8
+idx: 7
+---
+kubectl rollout restart deployment/${svc} -n production
+```
+
+- **Frontmatter keys** koda manages: `title`, `shortcut`, `tags`, `description` (human keys), and `created`, `updated`, `uid`, `idx` (machine keys). Every human key is **optional and omitted when empty**, so a bare entry may have almost no frontmatter.
+- **The body is everything after the frontmatter, byte for byte** — no fencing, no escaping. `$1`, `\$(...)`, backticks, and even a `---` line inside the body all survive a round-trip (only the *first* `---…---` block is frontmatter). Whether surrounding whitespace is trimmed depends on how the text arrives: `koda add` trims text read from stdin or `$EDITOR` and keeps argument text exactly as given, while a file saved from an editor (`koda edit`, Obsidian) keeps the final newline the editor writes. `koda raw` prints the body as stored; `koda exec` trims it before running.
+- **`uid` is the stable identity.** It is computed once, from the content and creation time, when the entry is created, and it stays the same when you later edit the body. koda uses it to follow an entry across file renames and to remember which entries you have reviewed. The **filename is just a label** — a slug derived from the first available of title → shortcut → tags → description → first body line → datetime. Renaming a file is fine; identity comes from the `uid` in the frontmatter, not the name.
+- **Unknown frontmatter keys are preserved.** Add your own Obsidian properties (`type:`, `aliases:`, arbitrary fields) and koda keeps their keys and values. The frontmatter is re-serialized whenever koda rewrites a file (`koda edit`, `koda tag`, an index change), so YAML comments are dropped and key order or list style may change.
+
+### Writing an entry file by hand
+
+Any `.md` file placed in `entries/` becomes an entry on the next koda command, which makes the vault easy to feed from an editor, a script or an AI agent. Body text alone is enough; add frontmatter only for the fields you want:
+
+```markdown
+---
+title: Restart the API deployment
+shortcut: k8s-restart
+tags: [k8s, prod]
+---
+kubectl rollout restart deployment/${svc} -n production
+```
+
+- **Leave out `uid`, `idx`, `created` and `updated`.** koda fills them in and rewrites the file. Never copy a `uid` from another entry or change an existing one: two files with the same `uid` show up as a single entry.
+- **`tags`** may be a YAML list or one comma-separated string.
+- **The entry starts unreviewed** (`source=remote`), like any file koda did not write itself: `koda x` asks before running it until you review it with `koda edit`.
+- **Shortcuts are not checked here.** `koda add -s` rejects a reserved or duplicate shortcut, but a `shortcut:` typed into a file is taken as is. If another entry already uses it, one of the two silently loses it.
+
+## Obsidian and external editing
+
+The vault at `~/.koda-cli` is an ordinary folder of Markdown files, so any editor works — but it pairs especially well with **Obsidian**: point an Obsidian vault at `~/.koda-cli` and browse, search, and edit entries as notes. The `.koda/` cache directory is hidden, so it stays out of your way.
+
+koda treats the `.md` files as the source of truth. When you edit an entry in Obsidian or any editor (or an AI agent writes one, or `git pull` brings changes in), koda **reconciles automatically on the next `koda` command** — no import step. New and changed files are picked up; deleted files drop out; a renamed file keeps its identity via `uid`.
+
+Because those edits happen outside koda, an entry whose **body** was changed outside koda — or that was created there — is marked **`source=remote`** (untrusted) and koda **prompts before `koda x` runs it**, so a silently rewritten command can't execute unattended. Reviewing the entry restores trust:
+
+```bash
+koda edit deploy    # opens the .md directly; reviewing it marks source=local
+koda x deploy       # no prompt once trusted
+```
+
+`koda edit` opens the entry's `.md` in `$EDITOR`, and the act of reviewing it clears the flag back to `local`. (This is the same trust model used for entries arriving via `koda pull`.)
+
+## Store management (`migrate`, `reindex`)
+
+### Migrating from the SQLite store
+
+Older koda versions stored entries in a SQLite database (`~/.local/share/koda/koda.db`). `migrate` reads that database once and writes one Markdown file per entry into the new vault, then builds the cache.
+
+```bash
+koda migrate                       # import ~/.local/share/koda/koda.db
+koda migrate --from /path/koda.db  # import a database elsewhere
+koda migrate -f                    # migrate even if the vault already has entries
+```
+
+After migrating, open `~/.koda-cli` in Obsidian or run `koda list` to verify.
+
+### Reindex
+
+The cache (`~/.koda-cli/.koda/cache.db`) is rebuilt from the `.md` files. If it ever looks stale, rebuild it explicitly:
+
+```bash
+koda reindex        # re-parse every .md and rebuild the cache
+```
+
+`koda reindex` keeps the trust state (`local`/`remote`). The `.md` files are the source of truth, so entries are never lost. The review state, however, exists only in the cache: if you delete `.koda/` by hand, every entry comes back unreviewed (`source=remote`) and `koda x` asks again until you review each one with `koda edit`.

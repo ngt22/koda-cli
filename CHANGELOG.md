@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed (breaking)
+- Entries are now stored as plain Markdown files, one
+  `~/.koda-cli/entries/<slug>.md` per entry (YAML frontmatter + body), instead
+  of a SQLite database. SQLite remains only as a local cache under
+  `~/.koda-cli/.koda/`. Run `koda migrate` once to import an existing
+  `~/.local/share/koda/koda.db`; `koda reindex` rebuilds the cache.
+- Git sync is plain `git` on the vault. The JSONL payload, the `git.*`
+  settings, `koda export` / `koda import` / `koda backup` and the Turso backend
+  (`db.backend`, `turso.*`) are gone; `db.path` / `KODA_DB_PATH` are replaced
+  by `vault.path` / `KODA_VAULT_PATH`.
+- `koda edit` opens the entry's `.md` file itself (frontmatter and body)
+  instead of a temporary buffer with a metadata footer.
 - Duplicate display indices are fixed automatically instead of pausing sync:
   the entry created first keeps the idx and the other moves past the current
   maximum (ties by uid), so every machine converges on the same numbers.
@@ -38,6 +49,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `koda show` (including `modified` and the `source: remote` flag).
 - `--sort-by` help lists every valid column; git hints show the actual vault
   path instead of `~/.koda-cli`.
+
+### Documentation
+- README trimmed to overview, install and quick reference (1,027 → ~215
+  lines); details moved to `docs/commands.md`, `docs/storage.md`,
+  `docs/configuration.md`, `docs/sync.md` and `docs/security.md`.
+- Install instructions no longer pin the nonexistent `v0.5.0` tag.
+- Removed leftovers from the pre-Markdown sync design (JSONL payload,
+  "deletions are not synced").
+- Corrected the docs against the current behaviour: sync setup order and the
+  first-push, conflict and second-machine caveats; what the `source=remote`
+  check covers; how to write an entry file by hand; one `-V` per named value;
+  shortcut rules; the security notes (`exec.shell`, `vault.path`, file
+  permissions); and install/update wording (no release tag to pin yet, the
+  `pip` self-update path). Examples no longer reuse a shortcut or depend on a
+  particular index.
+- New "Scripting" section in `docs/commands.md`: `--json` keys, exit codes and
+  behaviour without a terminal.
+- `SECURITY.md`, `CONTRIBUTING.md` and the Neovim README no longer describe
+  the removed JSONL/Turso design; `assets/make-demo.py` records the demo in a
+  throwaway vault instead of the real one.
 
 ### Fixed
 - `koda tag` and `koda copy` no longer mark an unreviewed `source=remote`
@@ -187,12 +218,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`move` / `swap` / `shift` / `compact`), shortcuts, tags, variable
   substitution, and a `config` subcommand.
 
-[Unreleased]: https://github.com/ngt22/koda-cli/compare/v1.4.0...HEAD
-[0.4.0]: https://github.com/ngt22/koda-cli/compare/v1.3.0...v1.4.0
-[0.3.0]: https://github.com/ngt22/koda-cli/compare/v1.2.0...v1.3.0
-[0.2.0]: https://github.com/ngt22/koda-cli/compare/v1.1.1...v1.2.0
-[0.1.1]: https://github.com/ngt22/koda-cli/compare/v1.1.0...v1.1.1
-[0.1.0]: https://github.com/ngt22/koda-cli/compare/v1.0.2...v1.1.0
-[0.0.2]: https://github.com/ngt22/koda-cli/compare/v1.0.1...v1.0.2
-[0.0.1]: https://github.com/ngt22/koda-cli/compare/v1.0.0...v1.0.1
-[0.0.0]: https://github.com/ngt22/koda-cli/releases/tag/v1.0.0
+[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ngt22/koda-cli/releases/tag/v0.4.0

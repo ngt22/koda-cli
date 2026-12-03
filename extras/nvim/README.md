@@ -1,16 +1,16 @@
 # koda.lua — Neovim integration for koda
 
-Insert and manage [koda](https://github.com/your-org/koda) snippets from within Neovim.
+Insert and manage [koda](https://github.com/ngt22/koda-cli) snippets from within Neovim.
 
 ## Requirements
 
-- [koda](https://github.com/your-org/koda) installed and available in `$PATH`
+- [koda](https://github.com/ngt22/koda-cli) installed and available in `$PATH`
 - [fzf-lua](https://github.com/ibhagwan/fzf-lua) (required for `<leader>ki`)
 - Neovim 0.9+
 
 ## Installation
 
-Copy `koda.lua` to your Neovim config's Lua path, for example:
+Copy `lua/koda/init.lua` from this directory to your Neovim config's Lua path as `koda.lua`, for example:
 
 ```
 ~/.config/nvim/lua/custom/koda.lua
@@ -29,7 +29,7 @@ If you have cloned the koda repository locally, you can point lazy.nvim at the
 
 ```lua
 {
-  dir = "/path/to/koda/extras/nvim",
+  dir = "/path/to/koda-cli/extras/nvim",
   name = "koda-nvim",
   config = function()
     require("koda").setup()
@@ -37,9 +37,9 @@ If you have cloned the koda repository locally, you can point lazy.nvim at the
 }
 ```
 
-> **Note:** when using `dir`, place `koda.lua` at `extras/nvim/lua/koda.lua`
-> so that lazy.nvim can find it on the runtime path. Alternatively, just copy
-> the file as described above.
+> **Note:** the module already sits at `extras/nvim/lua/koda/init.lua`, so
+> `require("koda")` works with `dir` as is. Alternatively, just copy the file
+> as described above.
 
 ## Keymaps
 
@@ -47,7 +47,7 @@ If you have cloned the koda repository locally, you can point lazy.nvim at the
 |---------------|--------|-------------------------------------------------|
 | `<leader>ki`  | normal | Pick a koda entry with fzf-lua and insert below cursor |
 | `<leader>ka`  | visual | Add the selected text to koda (prompts for tags) |
-| `<leader>kl`  | normal | Show `koda ls` output in a split (press `q` to close) |
+| `<leader>kl`  | normal | Show `koda l` output in a split (press `q` to close) |
 
 All three keys are grouped under `<leader>k` and appear in which-key if it is
 installed.
@@ -56,9 +56,10 @@ installed.
 
 ### Insert a snippet
 
-In normal mode, press `<leader>ki`. A fzf-lua picker opens showing all koda
-entries. Select one and press `<Enter>` — the full content (`koda raw <idx>`)
-is inserted as new lines below the cursor.
+In normal mode, press `<leader>ki`. A fzf-lua picker opens showing the first
+page of `koda l` (`list.per_page` entries, 20 by default). Select one and press
+`<Enter>` — the full content (`koda raw <idx>`) is inserted as new lines below
+the cursor.
 
 ### Save a selection
 
@@ -68,5 +69,5 @@ tags). The selection is passed to `koda add` via stdin.
 
 ### Browse entries
 
-Press `<leader>kl` to open a read-only split showing `koda ls` output. Press
-`q` to close it.
+Press `<leader>kl` to open a read-only split showing `koda l` output (the first
+page). Press `q` to close it.
