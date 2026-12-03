@@ -4,11 +4,8 @@ import pytest
 
 from koda.models import MemoRow
 
-# Canonical 11-column row matching _MEMO_COLUMNS in db.py:
-# id, uid, idx, content, tags, shortcut, created_at, modified_at, source,
-# title, description
+# Matches _MEMO_COLUMNS in db.py.
 _ROW = (
-    1,
     "abc1234",
     5,
     "hello",
@@ -26,10 +23,9 @@ class TestFromRow:
     def test_none_returns_none(self):
         assert MemoRow.from_row(None) is None
 
-    def test_eleven_columns_materializes(self):
+    def test_ten_columns_materializes(self):
         memo = MemoRow.from_row(_ROW)
         assert memo is not None
-        assert memo.id == 1
         assert memo.uid == "abc1234"
         assert memo.idx == 5
         assert memo.content == "hello"
@@ -48,10 +44,10 @@ class TestFromRow:
         assert d["title"] == "My Title"
         assert d["description"] == "A summary"
 
-    def test_ten_columns_raises_assertion(self):
+    def test_nine_columns_raises_assertion(self):
         with pytest.raises(AssertionError):
-            MemoRow.from_row(_ROW[:10])
+            MemoRow.from_row(_ROW[:9])
 
-    def test_twelve_columns_raises_assertion(self):
+    def test_eleven_columns_raises_assertion(self):
         with pytest.raises(AssertionError):
             MemoRow.from_row((*_ROW, "extra"))

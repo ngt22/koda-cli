@@ -15,7 +15,7 @@ def _switch_vault(monkeypatch, vault_dir, config_path):
     """Point koda.runtime at ``vault_dir`` and reset its lazy singletons, so a
     single test can act as two different machines sharing one git remote."""
     monkeypatch.setenv("KODA_VAULT_PATH", str(vault_dir))
-    monkeypatch.setenv("KODA_DB_PATH_OVERRIDE", "1")
+    monkeypatch.setenv("KODA_VAULT_PATH_OVERRIDE", "1")
     monkeypatch.setenv("KODA_CONFIG_PATH", str(config_path))
     monkeypatch.setattr(runtime, "_config", None)
     monkeypatch.setattr(runtime, "_config_sources", None)

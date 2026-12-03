@@ -60,7 +60,7 @@ class TestPaginationHint:
 class TestShowTimestamps:
     def test_labels_created_and_modified(self, capsys):
         print_memo(
-            MemoRow(1, "uid0001", 0, "body", "", None, "2026-01-01 00:00:00", "2026-02-01 00:00:00")
+            MemoRow("uid0001", 0, "body", "", None, "2026-01-01 00:00:00", "2026-02-01 00:00:00")
         )
         out = capsys.readouterr().out
         assert "created: 2026-01-01 00:00:00" in out
@@ -68,7 +68,7 @@ class TestShowTimestamps:
 
     def test_modified_omitted_when_same_as_created(self, capsys):
         print_memo(
-            MemoRow(1, "uid0001", 0, "body", "", None, "2026-01-01 00:00:00", "2026-01-01 00:00:00")
+            MemoRow("uid0001", 0, "body", "", None, "2026-01-01 00:00:00", "2026-01-01 00:00:00")
         )
         out = capsys.readouterr().out
         assert "created:" in out
@@ -77,7 +77,6 @@ class TestShowTimestamps:
     def test_remote_source_flagged(self, capsys):
         print_memo(
             MemoRow(
-                1,
                 "uid0001",
                 0,
                 "body",
@@ -92,7 +91,7 @@ class TestShowTimestamps:
 
     def test_bracketed_tags_and_content_render_literally(self, capsys):
         print_memo(
-            MemoRow(1, "uid0001", 0, "chezmoi diff [path]", "[work]", None, "2026-01-01 00:00:00")
+            MemoRow("uid0001", 0, "chezmoi diff [path]", "[work]", None, "2026-01-01 00:00:00")
         )
         out = capsys.readouterr().out
         assert "[work]" in out

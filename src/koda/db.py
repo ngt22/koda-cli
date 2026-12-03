@@ -21,7 +21,7 @@ CACHE_SCHEMA_VERSION = 1
 
 # Order must match MemoRow fields.
 _MEMO_COLUMNS = (
-    "id, uid, idx, content, tags, shortcut, created_at, modified_at, source, title, description"
+    "uid, idx, content, tags, shortcut, created_at, modified_at, source, title, description"
 )
 
 _CREATE_TABLE = """
@@ -209,21 +209,20 @@ class MemoDatabase:
         return {uid: idx for uid, idx in rows if idx is not None}
 
     def manifest(self) -> dict[str, dict]:
-        """Reconcile baseline: ``{uid: {id, path, mtime, body_hash, blessed_hash, source}}``."""
+        """Reconcile baseline: ``{uid: {path, mtime, body_hash, blessed_hash, source}}``."""
         with self.connection() as conn:
             rows = conn.execute(
-                "SELECT uid, id, path, mtime, body_hash, blessed_hash, source FROM memos"
+                "SELECT uid, path, mtime, body_hash, blessed_hash, source FROM memos"
             ).fetchall()
         return {
             uid: {
-                "id": rid,
                 "path": path,
                 "mtime": mtime,
                 "body_hash": body_hash,
                 "blessed_hash": blessed_hash,
                 "source": source,
             }
-            for uid, rid, path, mtime, body_hash, blessed_hash, source in rows
+            for uid, path, mtime, body_hash, blessed_hash, source in rows
         }
 
     def upsert(

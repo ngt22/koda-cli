@@ -818,7 +818,7 @@ shell = "sh"      # shell used by exec — restricted to: sh, bash, zsh, fish
 
 Priority order: **CLI flags > environment variables > config file > built-in defaults**
 
-> **Security**: `exec.shell` is restricted to an allowlist (`sh`, `bash`, `zsh`, `fish`) that must resolve to an installed executable. This prevents a tampered config from redirecting `koda x` to an arbitrary binary. The config file (`config.toml`) and the cache database are created with `0600` permissions and their parent directories with `0700`. The `vault.path` must resolve to a directory under `$HOME` (set `KODA_DB_PATH_OVERRIDE=1` to allow another location for CI/tests).
+> **Security**: `exec.shell` is restricted to an allowlist (`sh`, `bash`, `zsh`, `fish`) that must resolve to an installed executable. This prevents a tampered config from redirecting `koda x` to an arbitrary binary. The config file (`config.toml`) and the cache database are created with `0600` permissions and their parent directories with `0700`. The `vault.path` must resolve to a directory under `$HOME` (set `KODA_VAULT_PATH_OVERRIDE=1` to allow another location for CI/tests).
 
 ## Environment variables
 
@@ -827,6 +827,7 @@ Priority order: **CLI flags > environment variables > config file > built-in def
 | `KODA_VAULT_PATH` | Override the vault directory (overrides `vault.path` in config) |
 | `KODA_DEFAULT_CMD` | Override `defaults.cmd` for this session |
 | `KODA_CONFIG_PATH` | Override config file path |
+| `KODA_VAULT_PATH_OVERRIDE` | Set to `1` to allow a vault outside `$HOME` (CI/tests). The old name `KODA_DB_PATH_OVERRIDE` still works |
 | `KODA_FZF_OPTS`         | Extra flags passed to `fzf` by `pick` (e.g. `--height 40% --layout reverse`) |
 | `EDITOR`                | Editor for `add`, `edit`, and `config edit` (default: `vim`) |
 
@@ -990,7 +991,7 @@ hand-edited `config.toml` — is not.** The hardening below targets that boundar
 | `exec` shell | A tampered `exec.shell` could redirect `koda x` to an arbitrary binary | `exec.shell` is restricted to an allowlist (`sh`, `bash`, `zsh`, `fish`) that must resolve to an absolute executable |
 | External-edit / sync poisoning | A writable remote (or an edit made outside koda) could rewrite the body of an `exec` entry | An entry whose body no longer matches koda's blessed hash is marked `source=remote` and **`koda x` prompts before running it** (review with `koda edit` to trust; `exec.confirm_remote=false` opts out, at the cost of the check); `pull --dry-run` previews changes; the `source` flag is local-only and never written to the `.md`. See [Remote trust boundary](#remote-trust-boundary) |
 | uid collision | The old 7-char (28-bit) `uid` was collidable (~16k entries) / preimage-attackable, enabling sync poisoning | `uid` is 16 hex chars (64-bit); legacy short uids still resolve via prefix match |
-| `vault.path` | `KODA_VAULT_PATH=~/.ssh` could point koda's file writes at an attacker-chosen location | `vault.path` must resolve to a directory under `$HOME`; `KODA_DB_PATH_OVERRIDE=1` is the explicit escape hatch for CI/tests |
+| `vault.path` | `KODA_VAULT_PATH=~/.ssh` could point koda's file writes at an attacker-chosen location | `vault.path` must resolve to a directory under `$HOME`; `KODA_VAULT_PATH_OVERRIDE=1` is the explicit escape hatch for CI/tests |
 | File permissions | World-readable secrets on disk | `config.toml` and the cache database are written `0600`, their parent dirs `0700` |
 
 **Not in scope.** Entries are stored as **plaintext `.md` files** — see the

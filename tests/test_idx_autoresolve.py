@@ -77,7 +77,7 @@ def test_no_moves_when_unique(vault, db, seed):
 
 def _switch_vault(monkeypatch, vault_dir, config_path):
     monkeypatch.setenv("KODA_VAULT_PATH", str(vault_dir))
-    monkeypatch.setenv("KODA_DB_PATH_OVERRIDE", "1")
+    monkeypatch.setenv("KODA_VAULT_PATH_OVERRIDE", "1")
     monkeypatch.setenv("KODA_CONFIG_PATH", str(config_path))
     monkeypatch.setattr(runtime, "_config", None)
     monkeypatch.setattr(runtime, "_config_sources", None)

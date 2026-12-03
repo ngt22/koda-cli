@@ -21,7 +21,6 @@ VALID_SORT_COLUMNS = frozenset(
         "shortcut",
         "title",
         "description",
-        "id",
     }
 )
 
@@ -39,7 +38,6 @@ def now_str() -> str:
 class MemoRow:
     """A cache row. ``source`` is local-only trust state and is never synced."""
 
-    id: int
     uid: str
     idx: int
     content: str | None
@@ -55,7 +53,7 @@ class MemoRow:
     def from_row(cls, row) -> Optional["MemoRow"]:
         if row is None:
             return None
-        assert len(row) == 11, f"expected 11 columns, got {len(row)}"
+        assert len(row) == 10, f"expected 10 columns, got {len(row)}"
         return cls(*row)
 
     @classmethod
@@ -64,7 +62,6 @@ class MemoRow:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id,
             "uid": self.uid,
             "idx": self.idx,
             "content": self.content,

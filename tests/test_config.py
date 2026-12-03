@@ -115,6 +115,7 @@ class TestVaultPath:
     def test_path_under_home_valid(self, monkeypatch):
         from pathlib import Path
 
+        monkeypatch.delenv("KODA_VAULT_PATH_OVERRIDE", raising=False)
         monkeypatch.delenv("KODA_DB_PATH_OVERRIDE", raising=False)
         path = str(Path.home() / "notes" / "vault")
         assert ConfigManager.validate("vault.path", path) == path
@@ -124,11 +125,17 @@ class TestVaultPath:
         ["/etc/koda", "/tmp/evil-vault"],
     )
     def test_outside_home_invalid(self, path, monkeypatch):
+        monkeypatch.delenv("KODA_VAULT_PATH_OVERRIDE", raising=False)
         monkeypatch.delenv("KODA_DB_PATH_OVERRIDE", raising=False)
         with pytest.raises(ValidationError):
             ConfigManager.validate("vault.path", path)
 
     def test_override_env_allows_arbitrary_path(self, monkeypatch):
+        monkeypatch.setenv("KODA_VAULT_PATH_OVERRIDE", "1")
+        assert ConfigManager.validate("vault.path", "/tmp/evil-vault") == "/tmp/evil-vault"
+
+    def test_legacy_override_env_still_honored(self, monkeypatch):
+        monkeypatch.delenv("KODA_VAULT_PATH_OVERRIDE", raising=False)
         monkeypatch.setenv("KODA_DB_PATH_OVERRIDE", "1")
         assert ConfigManager.validate("vault.path", "/tmp/evil-vault") == "/tmp/evil-vault"
 

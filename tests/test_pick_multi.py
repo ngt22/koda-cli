@@ -14,7 +14,6 @@ from koda.models import MemoRow
 
 def _row(idx, uid):
     return MemoRow(
-        id=idx,
         uid=uid,
         idx=idx,
         content=f"body {idx}",
