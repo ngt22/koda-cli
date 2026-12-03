@@ -28,15 +28,38 @@ PRE_RUN_PAUSE = 0.35  # after typing, before Enter
 POST_RUN_PAUSE = 1.6  # after output, before next command
 END_PAUSE = 1.8
 
-# The demo story: save two entries, list them, run one by shortcut with a
-# variable, then inspect it. Commands are the real CLI; output is captured live.
+# The demo story: save a long git command and a templated one, list them, then
+# run each by shortcut so the viewer sees koda as a launcher. Commands run in a
+# throwaway git repo (see make_repo) so `koda x glog` prints a real graph.
 COMMANDS = [
     "koda add 'git log --oneline --graph --decorate -8' -s glog -t git",
-    "koda add 'echo deploying to $1...' -s deploy -t ops",
+    "koda add 'echo \"Deploying to ${env}...\"' -s deploy -t ops",
     "koda list",
-    "koda x deploy -V prod",
-    "koda show glog",
+    "koda x glog",
+    "koda x deploy -V env=prod",
 ]
+
+# Small fixed history with a merged branch, so the graph is worth looking at.
+REPO_SCRIPT = """
+git init -q -b main
+c() { git commit -q --allow-empty -m "$1"; }
+c 'init project'
+c 'add config loader'
+git checkout -q -b feature/search
+c 'add fuzzy search'
+c 'search: rank by recency'
+git checkout -q main
+c 'fix typo in README'
+git merge -q --no-ff -m 'merge feature/search' feature/search
+c 'release v1.2.0'
+git tag v1.2.0
+"""
+
+
+def make_repo(path: Path, env: dict[str, str]) -> None:
+    import subprocess
+
+    subprocess.run(["bash", "-c", REPO_SCRIPT], cwd=path, env=env, check=True)
 
 
 def run_pty(cmd: str, env: dict[str, str]) -> str:
@@ -47,6 +70,7 @@ def run_pty(cmd: str, env: dict[str, str]) -> str:
         os.environ.update(env)
         os.environ["COLUMNS"] = str(COLS)
         os.environ["LINES"] = str(ROWS)
+        os.chdir(env["KODA_DEMO_REPO"])
         os.execvp("bash", ["bash", "-c", cmd])
     while True:
         try:
@@ -76,6 +100,19 @@ def main() -> int:
     env["KODA_VAULT_PATH"] = str(vault)
     env["KODA_VAULT_PATH_OVERRIDE"] = "1"  # the temp dir is outside $HOME
     env["KODA_CONFIG_PATH"] = str(vault / "config.toml")
+    repo = Path(tempfile.mkdtemp(prefix="koda-demo-repo-"))
+    env["KODA_DEMO_REPO"] = str(repo)
+    env.update(
+        GIT_PAGER="cat",
+        GIT_CONFIG_GLOBAL="/dev/null",
+        GIT_AUTHOR_NAME="demo",
+        GIT_AUTHOR_EMAIL="demo@example.com",
+        GIT_COMMITTER_NAME="demo",
+        GIT_COMMITTER_EMAIL="demo@example.com",
+        GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+        GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+    )
+    make_repo(repo, env)
 
     events: list[list] = []
     t = 0.0
@@ -98,6 +135,7 @@ def main() -> int:
     t += END_PAUSE
     emit("")
     shutil.rmtree(vault, ignore_errors=True)
+    shutil.rmtree(repo, ignore_errors=True)
 
     header = {"version": 2, "width": COLS, "height": ROWS, "title": "koda-cli"}
     with out_path.open("w") as f:
