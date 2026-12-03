@@ -51,9 +51,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   path instead of `~/.koda-cli`.
 
 ### Documentation
-- README trimmed to overview, install and quick reference (1,027 → ~215
-  lines); details moved to `docs/commands.md`, `docs/storage.md`,
-  `docs/configuration.md`, `docs/sync.md` and `docs/security.md`.
+- README rewritten as overview, install, quick start and quick reference
+  (1,027 → ~200 lines). Installation and a quick start that runs on an empty
+  vault come first, one table says what koda does, and the options table lists
+  the options shared by several commands. Details moved to `docs/commands.md`,
+  `docs/scripting.md`, `docs/storage.md`, `docs/configuration.md`,
+  `docs/sync.md` and `docs/security.md`.
+- New `docs/scripting.md` for scripts and AI agents: which identifier to rely
+  on (uid, shortcut or index), `--json` keys, creating entries, exit codes and
+  behaviour without a terminal.
+- `docs/commands.md` lists the commands first, then the topics that span
+  several commands (shortcuts, tags, variables). The docs say "shortcut" and
+  "index" for entries throughout, explain what `source=remote` means, and link
+  the Neovim plugin.
 - Install instructions no longer pin the nonexistent `v0.5.0` tag.
 - Removed leftovers from the pre-Markdown sync design (JSONL payload,
   "deletions are not synced").
@@ -64,8 +74,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   permissions); and install/update wording (no release tag to pin yet, the
   `pip` self-update path). Examples no longer reuse a shortcut or depend on a
   particular index.
-- New "Scripting" section in `docs/commands.md`: `--json` keys, exit codes and
-  behaviour without a terminal.
 - `SECURITY.md`, `CONTRIBUTING.md` and the Neovim README no longer describe
   the removed JSONL/Turso design; `assets/make-demo.py` records the demo in a
   throwaway vault instead of the real one.

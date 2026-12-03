@@ -249,7 +249,7 @@ koda x gen -V "Explain HTTP/2 server push"
 
 `-V` splits a positional value on commas, so wrap a prompt that contains a comma in CSV quotes: `-V '"Compare TCP, UDP and QUIC"'`. The prompt is pasted into the command as plain text before the shell runs, so a quote character (`'` or `"`) in it breaks the command.
 
-**Append a saved snippet to a project file**
+**Append a saved entry to a project file**
 
 Store a reusable multi-line fragment and stream it directly into a file with `koda r`.
 
@@ -288,7 +288,7 @@ koda r pubkey   # paste into authorized_keys or GitHub
 
 **Keep reusable commands in sync across machines**
 
-Build a library of snippets on one machine and make them available everywhere via Git sync.
+Build a library of entries on one machine and make them available everywhere via Git sync.
 
 ```bash
 # Machine A — build the library

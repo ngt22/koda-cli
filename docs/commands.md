@@ -1,8 +1,12 @@
 # Command reference
 
-Most commands take an **entry reference** as their first argument — either a **numeric index** (e.g. `5`, shown by `koda l`) or a **shortcut** (a string alias you assign with `-s` at save time, e.g. `koda a "..." -s glog`). In the examples below, names like `glog` and `web-srv` are shortcuts, and a numeric index such as `5` stands for whatever index the entry has in your own vault. When the reference is left out, most commands act on the **latest** entry — the one created most recently.
+Most commands take an **entry reference** as their first argument: either the entry's **index** (a number such as `5`, shown in the `IDX` column of `koda l`) or its **shortcut** (a name you give the entry with `-s` when you save it, e.g. `koda a "..." -s glog`). In the examples below, names like `glog` and `web-srv` are shortcuts, and an index such as `5` stands for whatever index the entry has in your own vault. When the reference is left out, most commands act on the **latest** entry — the one created most recently.
 
-This page shows each command by example; `koda <command> -h` lists every option.
+This page shows each command by example; `koda <command> -h` lists every option. For scripts and AI agents, [Scripting](scripting.md) covers `--json`, exit codes and running without a terminal.
+
+## Commands
+
+`push`, `pull` and `diff` are described in [Git sync](sync.md), and `migrate` and `reindex` in [Storage](storage.md#store-management-migrate-reindex).
 
 ### Add
 
@@ -49,37 +53,52 @@ For scripts, `--quiet` suppresses the `Saved …` line and `--print-uid` /
 uid=$(koda a "text" --quiet --print-uid)
 ```
 
----
+[Scripting](scripting.md#identifying-an-entry) explains when a script should use the uid, the shortcut or the index.
 
-### Shortcuts (`-s` / `--shortcut`)
-
-Assign a memorable string alias to any entry and use it instead of a numeric index.
+### List
 
 ```bash
-# Save with a shortcut (-s is short for --shortcut)
-koda a "kubectl rollout restart deploy/api" -t k8s -s restart
-
-# Use the shortcut wherever a command takes an entry reference
-koda r restart
-koda x restart
-koda s restart
-koda d restart
-
-# Default command — no subcommand needed (when defaults.cmd = raw)
-koda restart          # → koda raw restart
-
-# List all entries that have shortcuts
-koda l -S
-koda l -S --sort-by shortcut
+koda l                          # all entries ordered by index
+koda l -q "docker"              # substring search on body, title or description
+koda l -t linux                 # filter by tag substring
+koda l -T archive               # exclude entries tagged "archive"
+koda l -S                       # only entries that have a shortcut
+koda l -l 50 -p 2              # 50 entries per page, page 2
+koda l -b created_at --desc     # sort by creation date descending
+koda l --columns idx,uid,sc,tags,title,content,created_at   # all columns
+koda l --columns idx,content    # minimal view
+koda l -d body                  # show body preview in content column
+koda l -d title                 # show title (falls back to body preview if unset)
+koda l -d full                  # show entire body, ignoring rows/truncate
+koda l -d both                  # bold title line + body preview below
+koda l --json                   # every matching entry as a JSON array (ignores paging)
+koda l web-srv                  # a single ref: same as `koda s web-srv`
 ```
 
-`raw`, `exec`, `show`, `edit`, `copy`, `list` and `remove` accept a shortcut (`remove` only one at a time). `tag`, `move`, `swap` and `shift` take numeric indices only.
+Default columns: `IDX`, `SC`, `Tags`, `Content`. Available columns: `idx`, `uid`, `sc`, `tags`, `title`, `content`, `created_at` (`idx` is required).
+Sort columns: `idx`, `uid`, `tags`, `content`, `title`, `description`, `created_at`, `modified_at`, `shortcut`.
+Tag filters (`-t`, `-T`) match by substring here and in `remove` and `pick`: `-t dev` also selects entries tagged `devops`.
+The keys of the `--json` output are listed in [Scripting](scripting.md#json-output).
 
-`koda add -s` rejects a shortcut that is already in use, and a single letter that is a command alias (`a`, `c`, `d`, …). Also avoid all-digit shortcuts (a numeric ref is always read as an index) and subcommand names such as `list` or `push` (`koda list` runs the command; `koda r list` still finds the entry).
+**Display modes (`--display` / `-d`):** Control what the Content column cell shows.
 
-To change or remove a shortcut, open the entry with `edit` and change the `shortcut:` line in the frontmatter at the top of the file.
+| Mode | Content cell |
+|---|---|
+| `title` | Entry title; falls back to body preview when title is unset (default) |
+| `body` | Body preview, respecting `--rows` and `--truncate` |
+| `full` | Full body — all lines, no truncation |
+| `both` | Bold title line followed by body preview; without a title, just the body preview |
 
----
+### Show
+
+Display a single entry under a header: index, uid, shortcut, creation date (plus the modification date when it differs), title and tags. The description is not shown; `--json` returns every field.
+
+```bash
+koda s web-srv        # by shortcut
+koda s 5              # by index
+echo 5 | koda s       # ref from stdin
+koda s web-srv --json # one JSON object with every field
+```
 
 ### Raw — body-only output
 
@@ -138,43 +157,6 @@ koda r hello    # → echo hello  # this is a comment
 koda s hello    # → the same body under a header (index, uid, shortcut, dates, tags)
 ```
 
----
-
-### List
-
-```bash
-koda l                          # all entries ordered by display index
-koda l -q "docker"              # substring search on body, title or description
-koda l -t linux                 # filter by tag substring
-koda l -T archive               # exclude entries tagged "archive"
-koda l -S                       # only entries that have a shortcut
-koda l -l 50 -p 2              # 50 entries per page, page 2
-koda l -b created_at --desc     # sort by creation date descending
-koda l --columns idx,uid,sc,tags,title,content,created_at   # all columns
-koda l --columns idx,content    # minimal view
-koda l -d body                  # show body preview in content column
-koda l -d title                 # show title (falls back to body preview if unset)
-koda l -d full                  # show entire body, ignoring rows/truncate
-koda l -d both                  # bold title line + body preview below
-koda l --json                   # every matching entry as a JSON array (ignores paging)
-koda l web-srv                  # a single ref: same as `koda s web-srv`
-```
-
-Default columns: `IDX`, `SC`, `Tags`, `Content`. Available columns: `idx`, `uid`, `sc`, `tags`, `title`, `content`, `created_at` (`idx` is required).
-Sort columns: `idx`, `uid`, `tags`, `content`, `title`, `description`, `created_at`, `modified_at`, `shortcut`.
-Tag filters (`-t`, `-T`) match by substring here and in `remove` and `pick`: `-t dev` also selects entries tagged `devops`.
-
-**Display modes (`--display` / `-d`):** Control what the Content column cell shows.
-
-| Mode | Content cell |
-|---|---|
-| `title` | Entry title; falls back to body preview when title is unset (default) |
-| `body` | Body preview, respecting `--rows` and `--truncate` |
-| `full` | Full body — all lines, no truncation |
-| `both` | Bold title line followed by body preview; without a title, just the body preview |
-
----
-
 ### Execute (`exec`) — run a saved command
 
 Run a saved entry as a shell command, with optional variable substitution.
@@ -196,7 +178,7 @@ koda x klogs -V worker -n      # --dry-run: print the resolved command, don't ru
 
 **Append arguments at call time — `koda x <ref> [args…]`:**
 
-Anything after the ref is passed to the command. If the body doesn't use it, it's appended at the end — like extra words after a shell alias — so one snippet covers both the bare and the parameterized case, with no `$1`/`${}` needed:
+Anything after the ref is passed to the command. If the body doesn't use it, it's appended at the end — like extra words after a shell alias — so one entry covers both the bare and the parameterized case, with no `$1`/`${}` needed:
 
 ```bash
 koda a "docker compose up -d" -s dcu
@@ -292,7 +274,183 @@ koda x dc-restart        # runs dcd, then dcu, then `dcl -f`, in order
 
 > **Security**: only store trusted commands. `exec` runs the body through the configured shell (`sh` by default). A group runs each referenced entry, so the same caution applies to every child it pulls in.
 
+### Pick — interactive launcher (fzf)
+
+Interactively select an entry with `fzf`, then run an action. Requires [`fzf`](https://github.com/junegunn/fzf) and an interactive TTY.
+
+```bash
+koda p -x                      # pick from all entries, execute immediately
+koda p -x -q docker -t dev     # pre-filter by query and tag, then pick
+```
+
+**Compound patterns — use pick as a selector:**
+
+```bash
+koda x "$(koda p -p)"          # pick an index, pass it to exec
+kd x "$(kd p -p)"              # kd prefix
+kx "$(kp -p)"                  # two-letter alias
+```
+
+Other action flags: `-e` edit, `-r` raw, `-s` show.
+`-p` (print the index only) cannot be combined with action flags.
+
+With no action flag, `koda p` follows `defaults.cmd`: it prints the selected entry's body (`raw`, the default) or shows it (`show`). If `defaults.cmd` is `list` or `add`, an action flag is required. Leaving fzf with Esc exits with status 0 and prints nothing.
+
+The filters work as in `list` (`-q`, `-t`, `-T`, `-S`, `--sort-by`). `-m` selects several entries and prints their indices one per line, or applies `-r` / `-s` to each; `-e` and `-x` take a single entry.
+
+```bash
+koda p -m -t tmp | xargs koda t -t archive   # tag everything you select
+```
+
+### Edit
+
+Open the entry's **Markdown file** directly in `$EDITOR`. You edit the real `.md` — the YAML frontmatter (`title`, `shortcut`, `tags`, `description`, …) at the top and the body below it — so every field is right there in one file.
+
+```bash
+koda e web-srv        # by shortcut
+koda e 5              # by index
+koda e                # latest entry
+```
+
+The file looks like this (see [Markdown file format](storage.md#markdown-file-format) for the full spec):
+
+```markdown
 ---
+title: My Deploy Script
+shortcut: dc
+tags:
+- docker
+- work
+---
+kubectl apply -f deploy/ && kubectl rollout status deploy/api
+```
+
+Change a frontmatter value to update it; delete a human key (or leave it empty) to clear that field. The body is stored verbatim. Reviewing an entry with `edit` also marks it **trusted** (`source='local'`), clearing any remote-edit warning on `koda x` — see [Obsidian and external editing](storage.md#obsidian-and-external-editing).
+
+The real file also carries the machine keys (`created`, `updated`, `uid`, `idx`) after the human ones. koda maintains them, and a changed `uid` is put back. A `shortcut:` typed here is not checked the way `koda add -s` checks it: a reserved single letter is accepted, and if another entry already uses the shortcut, the edited entry silently goes without it.
+
+### Copy
+
+Duplicate an entry. The body, tags, title and description are copied; the shortcut is not. The copy gets its own uid and the next index after the current highest.
+
+```bash
+koda c web-srv        # by shortcut
+koda c 5              # by index
+```
+
+### Remove
+
+Delete one or more entries. koda shows what will be deleted and asks for confirmation; `-f` skips the question and is required when there is no terminal to ask on.
+
+```bash
+koda d web-srv              # by shortcut
+koda d 5                    # by index
+koda d                      # no ref: the latest entry
+koda d 1 3 5-8              # multiple entries and ranges
+koda d -t archive           # delete all entries whose tags contain "archive"
+koda d -q "tmp"             # delete entries whose body, title or description contains "tmp"
+koda d --all -f             # delete everything (--all always requires -f)
+```
+
+### Tag
+
+```bash
+koda t 1 3 5 -t work          # add tag to individual entries
+koda t 2-6 -t archive         # add tag to a range
+koda t 1 3-5 7 -T old         # remove tag from mixed selection
+koda t 1 -t new -T old        # add one tag and remove another in one command
+```
+
+Re-tagging with an already-present tag is idempotent (no-op). `tag` takes numeric indices and ranges only, not shortcuts; `-n` / `--dry-run` shows what would change without writing.
+
+### Reorder entries (`move`, `swap`, `shift`, `compact`)
+
+Each entry has an index (the `IDX` column in `koda l`) that you can rearrange freely — useful for keeping frequently used entries at low numbers.
+
+```bash
+koda w 3 0        # swap the indices of entries 3 and 0
+koda m 7 1        # move entry 7 to the free index 1
+koda h 1          # shift entries at index 1+ up by 1 (makes room at 1)
+koda h 1 -c 3     # shift up by 3 positions
+koda h 5 -c -1    # shift entries from index 5 downward by 1 (index 4 must be free)
+koda k            # reassign all indices to 0..n-1, fill gaps
+```
+
+`move` requires the destination index to be unoccupied. Use `shift` to make room first, or `swap` to exchange two occupied positions. These commands take numeric indices only. `move`, `shift` and `compact` accept `-n` / `--dry-run` to preview the change.
+
+### Configuration (`config`)
+
+```bash
+koda g                           # show all settings with source
+koda g get defaults.cmd          # print a single value
+koda g set defaults.cmd list     # write to config file
+koda g unset list.per_page       # remove key (reverts to built-in default)
+koda g reset -f                  # delete config file without prompt
+koda g edit                      # open config in $EDITOR
+koda g path                      # print config file path
+koda g --json                    # resolved settings as nested JSON
+```
+
+The keys and the environment variables are listed in [Configuration](configuration.md).
+
+### Version, update, completion
+
+```bash
+koda --version               # (or -v) print the installed version
+koda --update                # (or `koda update`) update koda itself
+koda --install-completion    # install tab completion for the current shell
+koda --show-completion       # print the completion script instead
+```
+
+What self-update does for each install method is described in the [README](../README.md#update).
+
+## Shortcuts, tags and variables
+
+These three topics span several commands, so they are described once here.
+
+### Shortcuts (`-s` / `--shortcut`)
+
+Give an entry a memorable name and use it instead of its index.
+
+```bash
+# Save with a shortcut (-s is short for --shortcut)
+koda a "kubectl rollout restart deploy/api" -t k8s -s restart
+
+# Use the shortcut wherever a command takes an entry reference
+koda r restart
+koda x restart
+koda s restart
+koda d restart
+
+# Default command — no subcommand needed (when defaults.cmd = raw)
+koda restart          # → koda raw restart
+
+# List all entries that have shortcuts
+koda l -S
+koda l -S --sort-by shortcut
+```
+
+`raw`, `exec`, `show`, `edit`, `copy`, `list` and `remove` accept a shortcut (`remove` only one at a time). `tag`, `move`, `swap` and `shift` take numeric indices only.
+
+`koda add -s` rejects a shortcut that is already in use, and a single letter that is a command alias (`a`, `c`, `d`, …). Also avoid all-digit shortcuts (a numeric ref is always read as an index) and subcommand names such as `list` or `push` (`koda list` runs the command; `koda r list` still finds the entry).
+
+To change or remove a shortcut, open the entry with `edit` and change the `shortcut:` line in the frontmatter at the top of the file.
+
+### Tags (`-t`, `-T`)
+
+Assign one or more tags to an entry at save time; use them to filter across commands.
+
+```bash
+koda a "docker compose up" -t docker,dev     # assign multiple tags at add time
+koda l -t docker                             # filter list by tag substring
+koda l -T archive                            # exclude entries tagged "archive"
+koda d -t tmp                                # delete all entries whose tags contain "tmp"
+koda p -x -t dev                             # pick + exec, pre-filtered by tag
+```
+
+`-t` sets tags on `add` and `tag`, and filters on `list`, `pick` and `remove`. `-T` leaves entries out on `list` and `pick` (`--exclude-tag`), and removes tags on `tag` (`--untag`). The filters match by substring: `-t dev` also selects entries tagged `devops`.
+
+To add or remove tags on existing entries in bulk, use the [`tag`](#tag) command.
 
 ### Variable substitution (`-V` / `--var`)
 
@@ -336,227 +494,9 @@ double quote inside a value is written as `""` (doubled), and backslashes are
 literal characters, not escapes. Example: `-V '"say ""hi""","a\b"'` passes the
 values `say "hi"` and `a\b`.
 
----
-
-### Edit
-
-Open the entry's **Markdown file** directly in `$EDITOR`. You edit the real `.md` — the YAML frontmatter (`title`, `shortcut`, `tags`, `description`, …) at the top and the body below it — so every field is right there in one file.
-
-```bash
-koda e web-srv        # by shortcut
-koda e 5              # by index
-koda e                # latest entry
-```
-
-The file looks like this (see [Markdown file format](storage.md#markdown-file-format) for the full spec):
-
-```markdown
----
-title: My Deploy Script
-shortcut: dc
-tags:
-- docker
-- work
----
-kubectl apply -f deploy/ && kubectl rollout status deploy/api
-```
-
-Change a frontmatter value to update it; delete a human key (or leave it empty) to clear that field. The body is stored verbatim. Reviewing an entry with `edit` also marks it **trusted** (`source='local'`), clearing any remote-edit warning on `koda x` — see [Obsidian and external editing](storage.md#obsidian-and-external-editing).
-
-The real file also carries the machine keys (`created`, `updated`, `uid`, `idx`) after the human ones. koda maintains them, and a changed `uid` is put back. A `shortcut:` typed here is not checked the way `koda add -s` checks it: a reserved single letter is accepted, and if another entry already uses the shortcut, the edited entry silently goes without it.
-
----
-
-### Pick — interactive launcher (fzf)
-
-Interactively select an entry with `fzf`, then run an action. Requires [`fzf`](https://github.com/junegunn/fzf) and an interactive TTY.
-
-```bash
-koda p -x                      # pick from all entries, execute immediately
-koda p -x -q docker -t dev     # pre-filter by query and tag, then pick
-```
-
-**Compound patterns — use pick as a selector:**
-
-```bash
-koda x "$(koda p -p)"          # pick IDX, pass to exec
-kd x "$(kd p -p)"              # kd prefix
-kx "$(kp -p)"                  # two-letter alias
-```
-
-Other action flags: `-e` edit, `-r` raw, `-s` show.
-`-p` (print IDX only) cannot be combined with action flags.
-
-With no action flag, `koda p` follows `defaults.cmd`: it prints the selected entry's body (`raw`, the default) or shows it (`show`). If `defaults.cmd` is `list` or `add`, an action flag is required. Leaving fzf with Esc exits with status 0 and prints nothing.
-
-The filters work as in `list` (`-q`, `-t`, `-T`, `-S`, `--sort-by`). `-m` selects several entries and prints their indices one per line, or applies `-r` / `-s` to each; `-e` and `-x` take a single entry.
-
-```bash
-koda p -m -t tmp | xargs koda t -t archive   # tag everything you select
-```
-
----
-
-### Show
-
-Display a single entry under a header: index, uid, shortcut, creation date (plus the modification date when it differs), title and tags. The description is not shown; `--json` returns every field.
-
-```bash
-koda s web-srv        # by shortcut
-koda s 5              # by index
-echo 5 | koda s       # ref from stdin
-koda s web-srv --json # one JSON object with every field
-```
-
----
-
-### Remove
-
-Delete one or more entries. koda shows what will be deleted and asks for confirmation; `-f` skips the question and is required when there is no terminal to ask on.
-
-```bash
-koda d web-srv              # by shortcut
-koda d 5                    # by index
-koda d                      # no ref: the latest entry
-koda d 1 3 5-8              # multiple entries and ranges
-koda d -t archive           # delete all entries whose tags contain "archive"
-koda d -q "tmp"             # delete entries whose body, title or description contains "tmp"
-koda d --all -f             # delete everything (--all always requires -f)
-```
-
----
-
-### Copy
-
-Duplicate an entry. The body, tags, title and description are copied; the shortcut is not. The copy gets its own uid and the next index after the current highest.
-
-```bash
-koda c web-srv        # by shortcut
-koda c 5              # by index
-```
-
----
-
-### Tag
-
-```bash
-koda t 1 3 5 -t work          # add tag to individual entries
-koda t 2-6 -t archive         # add tag to a range
-koda t 1 3-5 7 -T old         # remove tag from mixed selection
-koda t 1 -t new -T old        # add one tag and remove another in one command
-```
-
-Re-tagging with an already-present tag is idempotent (no-op). `tag` takes numeric indices and ranges only, not shortcuts; `-n` / `--dry-run` shows what would change without writing.
-
----
-
-### Tags (`-t` / `--tag`)
-
-Assign one or more tags to an entry at save time; use them to filter across commands.
-
-```bash
-koda a "docker compose up" -t docker,dev     # assign multiple tags at add time
-koda l -t docker                             # filter list by tag substring
-koda l -T archive                            # exclude entries tagged "archive"
-koda d -t tmp                                # delete all entries whose tags contain "tmp"
-koda p -x -t dev                             # pick + exec, pre-filtered by tag
-```
-
-Use `tag` (subcommand) to add or remove tags on existing entries in bulk — see [Tag](#tag).
-
----
-
-### Reorder entries (`move`, `swap`, `shift`, `compact`)
-
-Each entry has a display index (`IDX`) you can freely rearrange — useful for keeping frequently used snippets at low numbers.
-
-```bash
-koda w 3 0        # swap display positions of entries 3 and 0
-koda m 7 1        # move entry 7 to empty position 1
-koda h 1          # shift entries at index 1+ up by 1 (makes room at 1)
-koda h 1 -c 3     # shift up by 3 positions
-koda h 5 -c -1    # shift entries from index 5 downward by 1 (index 4 must be free)
-koda k            # reassign all indices to 0..n-1, fill gaps
-```
-
-`move` requires the destination index to be unoccupied. Use `shift` to make room first, or `swap` to exchange two occupied positions. These commands take numeric indices only. `move`, `shift` and `compact` accept `-n` / `--dry-run` to preview the change.
-
----
-
-### Configuration (`config`)
-
-```bash
-koda g                           # show all settings with source
-koda g get defaults.cmd          # print a single value
-koda g set defaults.cmd list     # write to config file
-koda g unset list.per_page       # remove key (reverts to built-in default)
-koda g reset -f                  # delete config file without prompt
-koda g edit                      # open config in $EDITOR
-koda g path                      # print config file path
-koda g --json                    # resolved settings as nested JSON
-```
-
-The keys and the environment variables are listed in [Configuration](configuration.md).
-
----
-
-### Scripting (JSON, exit codes, no terminal)
-
-**JSON.** `koda l --json` prints every matching entry as a JSON array (paging is ignored) and `koda s <ref> --json` prints one object. Each entry has these keys:
-
-| Key | Value |
-|---|---|
-| `uid` | Stable id (string) |
-| `idx` | Display index (number) |
-| `content` | Body text |
-| `tags` | Array of strings, empty when untagged |
-| `shortcut`, `title`, `description` | String, or `null` when unset |
-| `created_at`, `modified_at` | `YYYY-MM-DD HH:MM:SS` in local time, no time zone |
-| `source` | `local` (reviewed on this machine) or `remote` (not reviewed yet) |
-
-```bash
-koda l --json -t k8s | jq -r '.[] | "\(.idx)\t\(.shortcut // "-")\t\(.content | split("\n")[0])"'
-koda s deploy --json | jq -r .source      # local or remote
-```
-
-**Exit codes.**
-
-| Code | Meaning |
-|---|---|
-| `0` | Success (also when you leave `pick` without choosing) |
-| `1` | Invalid argument or value, or koda refused to act: no terminal for a confirmation, an unreviewed entry, a missing or occupied index in `move` / `swap` / `shift`, a failed git command |
-| `2` | No entry matches the reference (index or shortcut). The option parser also returns `2` for an unknown option or a missing argument |
-| `3` | You answered "no" at a confirmation prompt |
-| `4` | The cache database could not be opened or read |
-
-`koda x` hands over to the shell, so its exit status is the command's own. A group stops at the first failing child and returns that child's status.
-
-**Without a terminal** (cron, CI, pipes):
-
-- `koda remove` needs `-f`, and `koda x` refuses an unreviewed (`source=remote`) entry unless you pass `-f` or have reviewed it with `koda edit`.
-- `koda add "text"` reads stdin to its end before saving; add `</dev/null` where stdin is a pipe that stays open.
-- `koda r`, `koda s` and `koda x` without a ref read one from stdin (`echo 5 | koda r`) and fall back to the latest entry when stdin is empty.
-- `koda pick` needs an interactive terminal and `fzf`.
-- `raw` and `--json` write plain text to stdout with no colour or wrapping, and their errors and warnings go to stderr, so `$(koda r …)` and `| jq` stay clean.
-
----
-
-### Version, update, completion
-
-```bash
-koda --version               # (or -v) print the installed version
-koda --update                # (or `koda update`) update koda itself
-koda --install-completion    # install tab completion for the current shell
-koda --show-completion       # print the completion script instead
-```
-
-What self-update does for each install method is described in the [README](../README.md#update).
-
 ## Recommended aliases
 
 Two patterns are available. Choose one based on how much you want to shorten your workflow.
-
----
 
 ### kd prefix — minimal (`alias kd='koda'` only)
 
@@ -581,8 +521,6 @@ kd d web-srv                # remove
 kd t 1 3-5 -t archive       # tag
 kd g set defaults.cmd list  # config set
 ```
-
----
 
 ### Two-letter alias — full set
 

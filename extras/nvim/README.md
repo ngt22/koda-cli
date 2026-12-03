@@ -1,6 +1,6 @@
 # koda.lua — Neovim integration for koda
 
-Insert and manage [koda](https://github.com/ngt22/koda-cli) snippets from within Neovim.
+Insert and manage [koda](https://github.com/ngt22/koda-cli) entries from within Neovim.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ installed.
 
 ## Usage
 
-### Insert a snippet
+### Insert an entry
 
 In normal mode, press `<leader>ki`. A fzf-lua picker opens showing the first
 page of `koda l` (`list.per_page` entries, 20 by default). Select one and press
