@@ -6,7 +6,7 @@
 
 koda is a **text store for the terminal**, for anyone who keeps retyping the same commands, paths and templates across hosts: save any text, get it back by index, shortcut or fuzzy search, and run it as a shell command with variables filled in at call time. Every entry is a plain Markdown file under `~/.koda-cli/entries/`, so the same store opens in any editor or **Obsidian**, can be read and written by an AI agent, and syncs between machines through a private Git repository.
 
-![koda demo: save commands, list them, then run one by shortcut with a variable](assets/demo.gif)
+![koda demo: save a git log command and a template, list them, then run both by shortcut](assets/demo.gif)
 
 ## Installation
 
