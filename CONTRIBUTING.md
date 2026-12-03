@@ -93,7 +93,7 @@ by `Added` / `Changed` / `Fixed` / `Removed`.
 
   Note `tags` is a list (split on the stored comma separator). The user-facing
   description of each key is in
-  [docs/commands.md](docs/commands.md#scripting-json-exit-codes-no-terminal);
+  [docs/scripting.md](docs/scripting.md#json-output);
   keep the two in step when the schema changes.
 
 - `koda config --json` → a hierarchical object `{section: {key: value}}`.
