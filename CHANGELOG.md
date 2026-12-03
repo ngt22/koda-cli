@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
 ### Changed (breaking)
 - Entries are now stored as plain Markdown files, one
   `~/.koda-cli/entries/<slug>.md` per entry (YAML frontmatter + body), instead
@@ -230,5 +232,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`move` / `swap` / `shift` / `compact`), shortcuts, tags, variable
   substitution, and a `config` subcommand.
 
-[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ngt22/koda-cli/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/ngt22/koda-cli/releases/tag/v0.4.0
