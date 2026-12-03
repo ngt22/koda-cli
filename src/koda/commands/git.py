@@ -5,19 +5,10 @@ import subprocess
 from pathlib import Path
 
 import typer
-from rich.text import Text
 
-from ..cli_utils import ExitCode, exit_error
-from ..cmd_helpers.display import format_conflict_entry
-from ..conflicts import load_conflicts, save_conflicts
+from ..cli_utils import exit_error
 from ..main import app
-from ..reconcile import (
-    annotate_groups,
-    compute_sync_diff,
-    find_conflicts,
-    reconcile_all,
-    snapshot_idx,
-)
+from ..reconcile import compute_sync_diff, reconcile_all, snapshot_idx
 from ..runtime import console, get_db, get_entries_dir, get_vault, init_db
 
 # Local cache/trust ledger and per-machine Obsidian state never sync.
@@ -99,7 +90,7 @@ def _rebase_hint(vault: Path) -> str:
 
 def _pull_rebase_if_remote(vault: Path) -> None:
     if _has_remote(vault) and _has_upstream(vault):
-        _git_or_exit(vault, "pull", "--rebase", hint=_rebase_hint(vault))
+        _git_or_exit(vault, "pull", "--rebase", "--autostash", hint=_rebase_hint(vault))
 
 
 def _push_if_remote(vault: Path) -> None:
@@ -122,19 +113,6 @@ def _push_if_remote(vault: Path) -> None:
         )
 
 
-def _report_conflicts(groups: list[dict]) -> None:
-    console.print("[bold red]idx conflicts detected — not auto-resolved.[/bold red]")
-    console.print("These entries share a display index; koda skips them and asks you to choose.")
-    for g in groups:
-        console.print(f"\n  [bold cyan]idx {g['idx']}[/bold cyan]")
-        for e in g["entries"]:
-            console.print(Text.assemble("    ", format_conflict_entry(e)))
-    console.print(
-        "\n[dim]Resolve with `koda resolve` (interactive) or `koda resolve --ours|--theirs`, "
-        "then `koda push`.[/dim]"
-    )
-
-
 def _report_sync(diff: dict) -> None:
     added, removed, moved = diff["added"], diff["removed"], diff["moved"]
     parts = []
@@ -150,31 +128,18 @@ def _report_sync(diff: dict) -> None:
         console.print(f"  [yellow]{old} → {new}[/yellow] {uid}")
 
 
-def _exit_if_unresolved(vault: Path, db) -> None:
-    """Exit if conflicts are recorded in the ledger or present on disk (recording the latter)."""
-    groups = load_conflicts(vault)
-    if not groups:
-        groups = find_conflicts(db)
-        if groups:
-            annotate_groups(groups, snapshot_idx(db))
-            save_conflicts(vault, groups)
-    if groups:
-        exit_error(
-            "Unresolved idx conflicts present — run `koda resolve` first.",
-            code=ExitCode.CONFLICT,
-        )
+def _reconcile_after_rebase(db, before: dict[str, int]) -> tuple[dict, list[str]]:
+    """Reconcile after a rebase; return the idx diff and the files rewritten to fix shared idx."""
+    moves = reconcile_all(db, get_entries_dir())
+    diff = compute_sync_diff(before, snapshot_idx(db))
+    paths = [f"entries/{p}" for row, _, _ in moves if (p := db.path_for(row.uid))]
+    return diff, paths
 
 
-def _reconcile_after_pull(vault: Path, db, before: dict[str, int]) -> tuple[dict, list[dict]]:
-    """Reconcile after a pull; return ``(diff, new_conflict_groups)``."""
-    reconcile_all(db, get_entries_dir())
-    after = snapshot_idx(db)
-    diff = compute_sync_diff(before, after)
-    groups = find_conflicts(db)
-    if groups:
-        annotate_groups(groups, before)
-        save_conflicts(vault, groups)
-    return diff, groups
+def _commit_idx_moves(vault: Path, paths: list[str]) -> None:
+    if paths:
+        _git_or_exit(vault, "add", "--", *paths)
+        _git_or_exit(vault, "commit", "-m", "koda: move shared idx", "--", *paths)
 
 
 def _classify_changes(status_output: str) -> dict[str, str]:
@@ -288,7 +253,6 @@ def push(
         _preview_push(vault)
         return
     _ensure_repo(vault)
-    _exit_if_unresolved(vault, db)
 
     # Commit first so `pull --rebase` sees a clean tree.
     _git_or_exit(vault, "add", "-A")
@@ -297,16 +261,9 @@ def push(
 
     before = snapshot_idx(db)
     _pull_rebase_if_remote(vault)
-    diff, groups = _reconcile_after_pull(vault, db, before)
-
-    if groups:
-        _report_sync(diff)
-        _report_conflicts(groups)
-        exit_error(
-            "Not pushing — resolve idx conflicts first (`koda resolve`).",
-            code=ExitCode.CONFLICT,
-        )
-
+    diff, moved_paths = _reconcile_after_rebase(db, before)
+    _commit_idx_moves(vault, moved_paths)
+    _report_sync(diff)
     _push_if_remote(vault)
     console.print("[green]Push complete.[/green]")
 
@@ -333,20 +290,10 @@ def pull(
         console.print(diff or "[green]Up to date with the remote.[/green]")
         return
 
-    _exit_if_unresolved(vault, db)
-
     before = snapshot_idx(db)
     _pull_rebase_if_remote(vault)
-    diff, groups = _reconcile_after_pull(vault, db, before)
-
-    if groups:
-        _report_sync(diff)
-        _report_conflicts(groups)
-        exit_error(
-            "Sync paused on idx conflicts — run `koda resolve`, then `koda push`.",
-            code=ExitCode.CONFLICT,
-        )
-
+    diff, moved_paths = _reconcile_after_rebase(db, before)
+    _commit_idx_moves(vault, moved_paths)
     _report_sync(diff)
     console.print("[green]Pull complete.[/green]")
 

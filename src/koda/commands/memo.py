@@ -18,7 +18,7 @@ from ..constants import TAG_SEPARATOR
 from ..main import RESERVED_SHORTCUTS, SORT_HELP, VAR_HELP, app
 from ..md_store import MdEntry, read_entry, write_entry
 from ..models import compute_uid, now_str
-from ..reconcile import find_conflicts, sync_path
+from ..reconcile import sync_path
 from ..runtime import (
     _read_stdin_refs,
     _validate_list_columns,
@@ -396,13 +396,6 @@ def _list_memos_impl(
     display: str | None = None,
 ) -> None:
     init_db()
-
-    conflicts = find_conflicts(get_db())
-    if conflicts:
-        console.print(
-            f"[bold yellow]Warning: {len(conflicts)} unresolved idx conflict(s) — "
-            f"run `koda resolve`.[/bold yellow]"
-        )
 
     if columns is None:
         columns = get_config().list_columns
