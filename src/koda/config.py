@@ -134,7 +134,7 @@ def toml_basic_string(value: str) -> str:
     return '"' + "".join(out) + '"'
 
 
-DEFAULT_CMDS = ("raw", "list", "show", "add")
+DEFAULT_CMDS = ("raw", "list", "show", "add", "exec")
 DISPLAY_MODES = ("title", "body", "full", "both")
 
 
@@ -168,7 +168,7 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
     "defaults.cmd": FieldSpec(
         str,
         lambda v: v in DEFAULT_CMDS,
-        "must be 'raw', 'list', 'show', or 'add'",
+        "must be 'raw', 'list', 'show', 'add', or 'exec'",
     ),
     "list.per_page": FieldSpec(int, lambda v: v >= 1, "must be >= 1"),
     "list.rows": FieldSpec(int, lambda v: v >= 0, "must be >= 0"),

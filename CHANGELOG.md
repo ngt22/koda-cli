@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `defaults.cmd = "exec"`: `koda <ref> [args…]` runs the entry like `koda x`,
+  and `koda pick` without an action flag executes the selection. Bare `koda`
+  still only prints the latest body.
+
 ## [0.6.0] - 2026-12-03
 
 ### Changed (breaking)
