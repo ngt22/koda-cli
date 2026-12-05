@@ -14,7 +14,7 @@ What a shell script, a cron job, CI or an AI agent needs in order to drive koda 
 
 ## Ground rules
 
-- **Name the subcommand.** `koda <ref>` without a subcommand follows the `defaults.cmd` setting (`raw` unless changed), so write `koda raw <ref>` or `koda r <ref>`.
+- **Name the subcommand.** `koda <ref>` without a subcommand follows the `defaults.cmd` setting (`raw` unless changed; `exec` runs the entry), so write `koda raw <ref>` or `koda r <ref>`.
 - **Name the entry.** Most commands act on the latest entry when the ref is left out, and the latest entry changes whenever something is saved.
 - **Read `raw` and `--json`, not the tables.** `koda list` and `koda show` print tables and headers for people, laid out for the terminal width and the `list.*` settings. `raw` prints the body and nothing else, and `--json` prints every key of every matching entry.
 - **Try things in a separate vault.** `KODA_VAULT_PATH` points koda at another vault folder and `KODA_CONFIG_PATH` at another config file, so a test never touches the real ones. A vault outside `$HOME` also needs `KODA_VAULT_PATH_OVERRIDE=1`:

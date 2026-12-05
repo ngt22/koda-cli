@@ -56,7 +56,7 @@ Next: `koda p -x` picks an entry with fzf and runs it, `koda e ll` opens the ent
 | Edit entries outside koda | Each entry is a `.md` file (YAML frontmatter + body). Use any editor, Obsidian or an AI agent; koda picks the change up on the next command ([Storage](docs/storage.md)) |
 | Use the same store on every machine | [`push` / `pull`](docs/sync.md): plain `git` on the files, through your own private repository |
 | Drive it from a script or an AI agent | `raw`, `--json` and documented exit codes ([Scripting](docs/scripting.md)) |
-| Change the defaults | `~/.config/koda/config.toml` ([Configuration](docs/configuration.md)) |
+| Change the defaults, e.g. make `koda ll` run the entry | `~/.config/koda/config.toml`, `koda g set defaults.cmd exec` ([Configuration](docs/configuration.md)) |
 
 > Entries are plaintext. Keep passwords and tokens out of koda, and keep the sync repository private.
 

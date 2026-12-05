@@ -4,7 +4,7 @@ Koda reads `~/.config/koda/config.toml` (XDG: `$XDG_CONFIG_HOME/koda/config.toml
 
 ```toml
 [defaults]
-cmd = "raw"       # "raw", "list", "show", or "add" — what bare `koda` does
+cmd = "raw"       # "raw", "list", "show", "add", or "exec" — what `koda` / `koda <ref>` without a subcommand does
 
 [list]
 per_page = 20     # entries per page
@@ -24,6 +24,8 @@ confirm_remote = true   # ask before `koda x` runs an unreviewed (source=remote)
 ```
 
 Priority order: **CLI flags > environment variables > config file > built-in defaults**
+
+With `defaults.cmd = "exec"`, `koda <ref> [args…]` runs the entry like `koda x <ref> [args…]` (`-n`, `-V`, `-f` and `--` work the same, and unreviewed remote entries still prompt). Bare `koda` never executes: it prints the latest entry's body as with `raw`. A ref that matches no entry is an error, so a mistyped subcommand such as `koda lsit` runs nothing — unless it happens to match a shortcut. `koda pick` without an action flag executes the selection.
 
 > **Security**: the file name of `exec.shell` must be one of `sh`, `bash`, `zsh`, `fish`, and it must resolve to an installed executable. This catches typos and arbitrary binary names; a full path to a different binary with one of those names still passes. `vault.path` must resolve to a directory under `$HOME` and outside `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config`, `~/.kube`, `~/.docker`, `~/.gcloud` and `~/.azure` (`KODA_VAULT_PATH_OVERRIDE=1` switches that check off, for CI/tests). `koda config set`/`unset` write `config.toml` as `0600` in a `0700` directory; a file first created by `koda config edit` keeps your umask's default. Setting `exec.confirm_remote = false` removes the confirmation before unreviewed entries run — read [Remote trust boundary](sync.md#remote-trust-boundary) first. The full picture is in [Security model](security.md).
 

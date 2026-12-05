@@ -64,7 +64,8 @@ app = typer.Typer(
     help=(
         "Koda — memos and terminal snippets stored as plain Markdown files "
         "(Obsidian / editor / AI friendly). "
-        "Run with no subcommand to print the latest entry body (same as `koda raw`).\n\n"
+        "Without a subcommand, `koda` and `koda <ref>` run defaults.cmd (raw unless changed; "
+        "with exec, bare `koda` only prints the latest body).\n\n"
         "One-letter aliases:\n" + " ".join(f"{k}={v}" for k, v in ALIASES.items())
     ),
     context_settings={"help_option_names": ["-h", "--help"]},
@@ -98,6 +99,7 @@ def main(
     if ctx.invoked_subcommand is not None:
         return
     cmd = get_config().defaults_cmd
+    # Bare `koda` never executes: with defaults.cmd=exec it prints the latest body like raw.
     if cmd == "list":
         memo._list_memos_impl()
     elif cmd == "add":
