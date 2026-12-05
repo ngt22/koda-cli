@@ -294,7 +294,7 @@ kx "$(kp -p)"                  # two-letter alias
 Other action flags: `-e` edit, `-r` raw, `-s` show.
 `-p` (print the index only) cannot be combined with action flags.
 
-With no action flag, `koda p` follows `defaults.cmd`: it prints the selected entry's body (`raw`, the default) or shows it (`show`). If `defaults.cmd` is `list` or `add`, an action flag is required. Leaving fzf with Esc exits with status 0 and prints nothing.
+With no action flag, `koda p` follows `defaults.cmd`: it prints the selected entry's body (`raw`, the default) or shows it (`show`). With `exec` it executes the selection. If `defaults.cmd` is `list` or `add`, an action flag is required. Leaving fzf with Esc exits with status 0 and prints nothing.
 
 The filters work as in `list` (`-q`, `-t`, `-T`, `-S`, `--sort-by`). `-m` selects several entries and prints their indices one per line, or applies `-r` / `-s` to each; `-e` and `-x` take a single entry.
 
@@ -424,6 +424,8 @@ koda d restart
 
 # Default command — no subcommand needed (when defaults.cmd = raw)
 koda restart          # → koda raw restart
+# with `koda g set defaults.cmd exec`
+koda restart          # → koda x restart
 
 # List all entries that have shortcuts
 koda l -S

@@ -100,7 +100,9 @@ def resolve_pick_action(
     if selected:
         return selected[0]
     default_cmd = config.defaults_cmd
-    if default_cmd in ("raw", "show"):
+    if default_cmd in ("raw", "show", "exec"):
         return default_cmd
     console.print("[dim]Hint: use --exec/-x, --edit/-e, --raw/-r, or --show/-s.[/dim]")
-    exit_error("defaults.cmd must be 'raw' or 'show' for `koda pick` without action flags.")
+    exit_error(
+        "defaults.cmd must be 'raw', 'show', or 'exec' for `koda pick` without action flags."
+    )
