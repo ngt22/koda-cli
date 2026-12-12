@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   templates (yours and built-in) for `koda add --from`, read from your vault.
 
 ### Changed
+- `koda push` and `koda pull` track `<remote>/<branch>` when the vault has no
+  upstream yet (a vault set up with `git remote add`), and a vault with no
+  commits checks it out. `koda pull` errors, listing the remote's branches,
+  when the remote has no branch of that name. It used to print
+  `Pull complete.` without pulling anything.
 - `koda exec` refuses to run a `type: template` entry.
 - The cache schema is now version 2 (a `props` column). An existing cache is
   rebuilt on the next command, so every entry comes back unreviewed

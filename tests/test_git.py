@@ -5,6 +5,7 @@ calls, upstream detection, rebase-on-pull) had no coverage."""
 import subprocess
 
 import pytest
+import typer
 
 import koda.runtime as runtime
 from koda import md_store
@@ -62,32 +63,9 @@ def test_push_then_pull_round_trip(tmp_path, bare_remote, monkeypatch):
         ["git", "-C", str(machine_b), "config", "user.email", "b@example.com"], check=True
     )
     subprocess.run(["git", "-C", str(machine_b), "config", "user.name", "Machine B"], check=True)
-    # Machine B needs an upstream to rebase onto — mirror what a real first
-    # `koda pull` would see after a manual `git fetch`/branch checkout.
-    subprocess.run(["git", "-C", str(machine_b), "fetch", "-q", "origin"], check=True)
-    default_branch = subprocess.run(
-        ["git", "-C", str(machine_a), "rev-parse", "--abbrev-ref", "HEAD"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(machine_b),
-            "checkout",
-            "-q",
-            "-B",
-            default_branch,
-            f"origin/{default_branch}",
-        ],
-        check=True,
-    )
-
     _switch_vault(monkeypatch, machine_b, tmp_path / "none-b.toml")
     runtime.init_db()
-    git.pull()
+    git.pull(dry_run=False)
 
     assert (machine_b / "entries").glob("*.md")
     row = runtime.get_db().get_memo_by_uid(entry.uid)
@@ -126,11 +104,90 @@ def test_pull_dry_run_previews_without_applying(tmp_path, bare_remote, monkeypat
     runtime.init_db()
     git.pull(dry_run=True)
 
-    # No local branch tracks a remote yet on this fresh vault, so the dry-run
-    # can only report that (rather than a diff) — nothing gets applied either way.
     assert not (machine_b / "entries").exists() or not list((machine_b / "entries").glob("*.md"))
     out = capsys.readouterr().out
-    assert "No upstream branch" in out
+    assert "entries/" in out
+    assert "Tracking" not in out
+
+
+@pytest.fixture
+def git_identity(monkeypatch):
+    for key in ("GIT_AUTHOR", "GIT_COMMITTER"):
+        monkeypatch.setenv(f"{key}_NAME", "Tester")
+        monkeypatch.setenv(f"{key}_EMAIL", "t@example.com")
+
+
+def _git_out(repo, *args):
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def test_pull_tracks_remote_branch_when_upstream_missing(
+    tmp_path, bare_remote, monkeypatch, git_identity
+):
+    machine_a = tmp_path / "machine-a"
+    machine_a.mkdir()
+    _switch_vault(monkeypatch, machine_a, tmp_path / "none-a.toml")
+    runtime.init_db()
+    entry = memo._write_new_entry("echo from a", "", "from-a", None, None)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(machine_a)], check=True)
+    subprocess.run(
+        ["git", "-C", str(machine_a), "remote", "add", "origin", str(bare_remote)], check=True
+    )
+    git.push(dry_run=False)
+
+    machine_b = tmp_path / "machine-b"
+    machine_b.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main", str(machine_b)], check=True)
+    (machine_b / "notes.txt").write_text("local\n")
+    subprocess.run(["git", "-C", str(machine_b), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(machine_b), "commit", "-q", "-m", "local"], check=True)
+    subprocess.run(
+        ["git", "-C", str(machine_b), "remote", "add", "origin", str(bare_remote)], check=True
+    )
+
+    _switch_vault(monkeypatch, machine_b, tmp_path / "none-b.toml")
+    runtime.init_db()
+    git.pull(dry_run=False)
+
+    assert _git_out(machine_b, "rev-parse", "--abbrev-ref", "@{u}") == "origin/main"
+    assert (machine_b / "notes.txt").exists()
+    row = runtime.get_db().get_memo_by_uid(entry.uid)
+    assert row is not None and row.shortcut == "from-a"
+
+
+def test_pull_errors_when_remote_lacks_branch(
+    tmp_path, bare_remote, monkeypatch, capsys, git_identity
+):
+    machine_a = tmp_path / "machine-a"
+    machine_a.mkdir()
+    _switch_vault(monkeypatch, machine_a, tmp_path / "none-a.toml")
+    runtime.init_db()
+    memo._write_new_entry("echo hi", "", None, None, None)
+    subprocess.run(["git", "init", "-q", "-b", "master", str(machine_a)], check=True)
+    subprocess.run(
+        ["git", "-C", str(machine_a), "remote", "add", "origin", str(bare_remote)], check=True
+    )
+    git.push(dry_run=False)
+
+    machine_b = tmp_path / "machine-b"
+    machine_b.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main", str(machine_b)], check=True)
+    subprocess.run(
+        ["git", "-C", str(machine_b), "remote", "add", "origin", str(bare_remote)], check=True
+    )
+    _switch_vault(monkeypatch, machine_b, tmp_path / "none-b.toml")
+    runtime.init_db()
+    capsys.readouterr()
+
+    with pytest.raises(typer.Exit):
+        git.pull(dry_run=False)
+    out = capsys.readouterr()
+    text = out.out + out.err
+    assert "origin has no branch main" in text
+    assert "origin/master" in text
+    assert "Pull complete" not in text
 
 
 def test_push_dry_run_lists_changes_without_writing(tmp_path, bare_remote, monkeypatch, capsys):

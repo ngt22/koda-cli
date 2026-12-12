@@ -13,6 +13,7 @@ from ..runtime import console, get_db, get_entries_dir, get_vault, init_db
 
 # Local cache/trust ledger and per-machine Obsidian state never sync.
 _GITIGNORE_LINES = (".koda/", ".obsidian/")
+_EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 
 def _require_git() -> None:
@@ -46,8 +47,12 @@ def _has_remote(vault: Path) -> bool:
 
 
 def _current_branch(vault: Path) -> str:
-    out = _git(vault, "rev-parse", "--abbrev-ref", "HEAD", check=False).stdout.strip()
+    out = _git(vault, "symbolic-ref", "--short", "HEAD", check=False).stdout.strip()
     return out or "main"
+
+
+def _has_commits(vault: Path) -> bool:
+    return _git(vault, "rev-parse", "--verify", "--quiet", "HEAD", check=False).returncode == 0
 
 
 def _first_remote(vault: Path) -> str:
@@ -62,6 +67,20 @@ def _has_upstream(vault: Path) -> bool:
         ).returncode
         == 0
     )
+
+
+def _remote_branch(vault: Path) -> str | None:
+    """Fetch and return ``<remote>/<branch>`` for the current branch if the remote has it."""
+    remote = _first_remote(vault)
+    _git(vault, "fetch", "-q", remote, check=False)
+    ref = f"{remote}/{_current_branch(vault)}"
+    found = _git(vault, "rev-parse", "--verify", "--quiet", f"refs/remotes/{ref}", check=False)
+    return ref if found.returncode == 0 else None
+
+
+def _remote_branches(vault: Path) -> list[str]:
+    out = _git(vault, "branch", "-r", "--format=%(refname:short)", check=False).stdout
+    return [b for b in out.split() if not b.endswith("/HEAD")]
 
 
 def _git_or_exit(vault: Path, *args: str, hint: str = "") -> subprocess.CompletedProcess:
@@ -88,8 +107,35 @@ def _rebase_hint(vault: Path) -> str:
     )
 
 
-def _pull_rebase_if_remote(vault: Path) -> None:
-    if _has_remote(vault) and _has_upstream(vault):
+def _track_remote_branch(vault: Path) -> bool:
+    """Set the upstream to ``<remote>/<branch>`` when missing; False if the remote lacks it."""
+    if _has_upstream(vault):
+        return True
+    ref = _remote_branch(vault)
+    if ref is None:
+        return False
+    if _has_commits(vault):
+        _git_or_exit(vault, "branch", "--set-upstream-to", ref)
+    else:
+        _git_or_exit(vault, "checkout", "-q", "-B", _current_branch(vault), "--track", ref)
+    console.print(f"[dim]Tracking {ref}.[/dim]")
+    return True
+
+
+def _pull_rebase_if_remote(vault: Path, *, required: bool = False) -> None:
+    if not _has_remote(vault):
+        return
+    if not _track_remote_branch(vault):
+        if required:
+            branches = ", ".join(_remote_branches(vault)) or "none"
+            exit_error(
+                f"{_first_remote(vault)} has no branch {_current_branch(vault)} "
+                f"(remote branches: {branches}).\n\n"
+                f"Track one with `git -C {vault} branch -u <remote>/<branch>`, "
+                "or run `koda push` to create it."
+            )
+        return
+    if _has_commits(vault):
         _git_or_exit(vault, "pull", "--rebase", "--autostash", hint=_rebase_hint(vault))
 
 
@@ -282,16 +328,25 @@ def pull(
     _require_synced_repo(vault)
 
     if dry_run:
-        _git(vault, "fetch", check=False)
-        if not _has_upstream(vault):
-            console.print("[yellow]No upstream branch to compare against.[/yellow]")
+        ref: str | None = "@{u}"
+        if _has_upstream(vault):
+            _git(vault, "fetch", "-q", check=False)
+        else:
+            ref = _remote_branch(vault)
+        if ref is None:
+            branches = ", ".join(_remote_branches(vault)) or "none"
+            console.print(
+                f"[yellow]{_first_remote(vault)} has no branch {_current_branch(vault)} "
+                f"(remote branches: {branches}).[/yellow]"
+            )
             return
-        diff = _git(vault, "diff", "--stat", "HEAD", "@{u}", check=False).stdout.strip()
+        base = "HEAD" if _has_commits(vault) else _EMPTY_TREE
+        diff = _git(vault, "diff", "--stat", base, ref, check=False).stdout.strip()
         console.print(diff or "[green]Up to date with the remote.[/green]")
         return
 
     before = snapshot_idx(db)
-    _pull_rebase_if_remote(vault)
+    _pull_rebase_if_remote(vault, required=True)
     diff, moved_paths = _reconcile_after_rebase(db, before)
     _commit_idx_moves(vault, moved_paths)
     _report_sync(diff)
