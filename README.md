@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://github.com/ngt22/koda-cli/blob/main/pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/ngt22/koda-cli/blob/main/LICENSE)
 
-koda is a **text store for the terminal**, for anyone who keeps retyping the same commands, paths and templates across hosts: save any text, get it back by index, shortcut or fuzzy search, and run it as a shell command with variables filled in at call time. Every entry is a plain Markdown file under `~/.koda-cli/entries/`, so the same store opens in any editor or **Obsidian**, can be read and written by an AI agent, and syncs between machines through a private Git repository.
+koda is a **text store for the terminal**, for anyone who keeps retyping the same commands, paths and templates across hosts: save any text, get it back by index, shortcut or fuzzy search, and run it as a shell command with variables filled in at call time. Every entry is a plain Markdown file under `~/.local/share/koda/entries/`, so the same store opens in any editor or **Obsidian**, can be read and written by an AI agent, and syncs between machines through a private Git repository.
 
 ![koda demo: save a git log command and a template, list them, then run both by shortcut](assets/demo.gif)
 
@@ -22,7 +22,7 @@ uv tool install "git+https://github.com/ngt22/koda-cli.git"
 pipx install "git+https://github.com/ngt22/koda-cli.git"
 ```
 
-This installs the current `main` branch. To install the latest beta release instead, pin it to its [tag](https://github.com/ngt22/koda-cli/tags), for example `uv tool install "git+https://github.com/ngt22/koda-cli.git@v0.6.0"`. Tags before `v0.6.0` are the previous SQLite version.
+This installs the current `main` branch. To install the latest beta release instead, pin it to its [tag](https://github.com/ngt22/koda-cli/tags), for example `uv tool install "git+https://github.com/ngt22/koda-cli.git@v0.6.1"`. Tags before `v0.6.0` are the previous SQLite version.
 
 [Update](#update) and [Uninstall](#uninstall) are described further down.
 
@@ -39,7 +39,7 @@ koda r ll                            # print the text only, for pipes and $(...)
 koda a 'echo "Hello, ${name}!"' -s hi
 koda x hi -V name=world              # placeholders are filled in at call time: Hello, world!
 
-ls ~/.koda-cli/entries/              # each entry is a Markdown file: hi.md  ll.md
+ls ~/.local/share/koda/entries/      # each entry is a Markdown file: hi.md  ll.md
 ```
 
 Next: `koda p -x` picks an entry with fzf and runs it, `koda e ll` opens the entry's file in `$EDITOR`, and `koda push` / `koda pull` sync the vault through Git. [More examples](EXAMPLES.md) cover Git, Docker, cloud, ops and local LLM use.
@@ -160,7 +160,7 @@ uv tool uninstall koda-cli
 pipx uninstall koda-cli
 ```
 
-Data (`~/.koda-cli/`) and config (`~/.config/koda/`) are not removed by the tool manager. Delete them manually if you want a full cleanup.
+Data (`~/.local/share/koda/`, or `~/.koda-cli/` if you used koda before 0.6.1) and config (`~/.config/koda/`) are not removed by the tool manager. Delete them manually if you want a full cleanup.
 
 ## Documentation
 

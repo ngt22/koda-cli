@@ -94,7 +94,7 @@ def run_pty(cmd: str, env: dict[str, str]) -> str:
 def main() -> int:
     out_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("assets/demo.cast")
 
-    # Throwaway vault and config, so the demo never touches the real ~/.koda-cli.
+    # Throwaway vault and config, so the demo never touches the real vault.
     env = dict(os.environ)
     vault = Path(tempfile.mkdtemp(prefix="koda-demo-"))
     env["KODA_VAULT_PATH"] = str(vault)

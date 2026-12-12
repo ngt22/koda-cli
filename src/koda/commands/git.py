@@ -7,6 +7,7 @@ from pathlib import Path
 import typer
 
 from ..cli_utils import exit_error
+from ..config import LEGACY_DB_PATH
 from ..main import app
 from ..reconcile import compute_sync_diff, reconcile_all, snapshot_idx
 from ..runtime import console, get_db, get_entries_dir, get_vault, init_db
@@ -36,7 +37,10 @@ def _ensure_repo(vault: Path) -> None:
         _git(vault, "init")
     gitignore = vault / ".gitignore"
     lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
-    missing = [line for line in _GITIGNORE_LINES if line not in lines]
+    wanted = list(_GITIGNORE_LINES)
+    if vault.resolve() == LEGACY_DB_PATH.parent.resolve():
+        wanted.append(f"/{LEGACY_DB_PATH.name}")
+    missing = [line for line in wanted if line not in lines]
     if missing:
         gitignore.write_text("\n".join(lines + missing) + "\n", encoding="utf-8")
 

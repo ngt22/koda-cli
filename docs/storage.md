@@ -1,6 +1,6 @@
 # Storage: Markdown files and the vault
 
-The **vault** is the folder `~/.koda-cli` (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). It holds two things:
+The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). If `~/.koda-cli`, the default before 0.6.1, already exists, koda keeps using it; to switch, move it (`mv ~/.koda-cli ~/.local/share/koda`) or set `vault.path`. The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
 
 | Path | Contents |
 |---|---|
@@ -11,7 +11,7 @@ Every koda command first brings the cache in line with the files, so a change ma
 
 ## Markdown file format
 
-Each entry is one plain Markdown file at `~/.koda-cli/entries/<slug>.md`: a YAML frontmatter block followed by the raw body. Only top-level files in `entries/` are scanned — subfolders aren't recursed into, so organize with tags rather than filing entries into Obsidian subfolders.
+Each entry is one plain Markdown file at `~/.local/share/koda/entries/<slug>.md`: a YAML frontmatter block followed by the raw body. Only top-level files in `entries/` are scanned — subfolders aren't recursed into, so organize with tags rather than filing entries into Obsidian subfolders.
 
 ```markdown
 ---
@@ -55,7 +55,7 @@ kubectl rollout restart deployment/${svc} -n production
 
 ## Obsidian and external editing
 
-The vault at `~/.koda-cli` is an ordinary folder of Markdown files, so any editor works — but it pairs especially well with **Obsidian**: point an Obsidian vault at `~/.koda-cli` and browse, search, and edit entries as notes. The `.koda/` cache directory is hidden, so it stays out of your way.
+The vault at `~/.local/share/koda` is an ordinary folder of Markdown files, so any editor works — but it pairs especially well with **Obsidian**: point an Obsidian vault at `~/.local/share/koda` and browse, search, and edit entries as notes. The `.koda/` cache directory is hidden, so it stays out of your way.
 
 koda treats the `.md` files as the source of truth. When you edit an entry in Obsidian or any editor (or an AI agent writes one, or `git pull` brings changes in), koda **reconciles automatically on the next `koda` command** — no import step. New and changed files are picked up; deleted files drop out; a renamed file keeps its identity via `uid`.
 
@@ -80,11 +80,13 @@ koda migrate --from /path/koda.db  # import a database elsewhere
 koda migrate -f                    # migrate even if the vault already has entries
 ```
 
-After migrating, open `~/.koda-cli` in Obsidian or run `koda list` to verify.
+The database sits in the default vault folder itself. It stays there untouched, and `koda push` adds `/koda.db` to the vault's `.gitignore` so it is never synced. Delete it once you have checked the migration.
+
+After migrating, open `~/.local/share/koda` in Obsidian or run `koda list` to verify.
 
 ### Reindex
 
-The cache (`~/.koda-cli/.koda/cache.db`) is rebuilt from the `.md` files. If it ever looks stale, rebuild it explicitly:
+The cache (`~/.local/share/koda/.koda/cache.db`) is rebuilt from the `.md` files. If it ever looks stale, rebuild it explicitly:
 
 ```bash
 koda reindex        # re-parse every .md and rebuild the cache
