@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.1] - 2026-12-12
+## [0.7.0] - 2026-12-12
 
 ### Added
 - `defaults.cmd = "exec"`: `koda <ref> [args…]` runs the entry like `koda x`,
@@ -250,7 +250,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`move` / `swap` / `shift` / `compact`), shortcuts, tags, variable
   substitution, and a `config` subcommand.
 
-[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.6.1...HEAD
-[0.6.1]: https://github.com/ngt22/koda-cli/compare/v0.6.0...v0.6.1
+[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/ngt22/koda-cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ngt22/koda-cli/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/ngt22/koda-cli/releases/tag/v0.4.0

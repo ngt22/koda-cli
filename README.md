@@ -22,7 +22,7 @@ uv tool install "git+https://github.com/ngt22/koda-cli.git"
 pipx install "git+https://github.com/ngt22/koda-cli.git"
 ```
 
-This installs the current `main` branch. To install the latest beta release instead, pin it to its [tag](https://github.com/ngt22/koda-cli/tags), for example `uv tool install "git+https://github.com/ngt22/koda-cli.git@v0.6.1"`. Tags before `v0.6.0` are the previous SQLite version.
+This installs the current `main` branch. To install the latest beta release instead, pin it to its [tag](https://github.com/ngt22/koda-cli/tags), for example `uv tool install "git+https://github.com/ngt22/koda-cli.git@v0.7.0"`. Tags before `v0.6.0` are the previous SQLite version.
 
 [Update](#update) and [Uninstall](#uninstall) are described further down.
 
@@ -160,7 +160,7 @@ uv tool uninstall koda-cli
 pipx uninstall koda-cli
 ```
 
-Data (`~/.local/share/koda/`, or `~/.koda-cli/` if you used koda before 0.6.1) and config (`~/.config/koda/`) are not removed by the tool manager. Delete them manually if you want a full cleanup.
+Data (`~/.local/share/koda/`, or `~/.koda-cli/` if you used koda before 0.7.0) and config (`~/.config/koda/`) are not removed by the tool manager. Delete them manually if you want a full cleanup.
 
 ## Documentation
 

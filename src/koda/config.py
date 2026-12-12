@@ -17,7 +17,7 @@ else:  # Python 3.10 has no stdlib tomllib; fall back to the tomli backport.
 from .cli_utils import stderr_console
 from .models import VALID_SORT_COLUMNS
 
-# Pre-0.6.1 default vault; still used when it exists.
+# Pre-0.7.0 default vault; still used when it exists.
 PRE_XDG_VAULT_DIR = Path.home() / ".koda-cli"
 
 
