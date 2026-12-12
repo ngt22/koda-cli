@@ -110,13 +110,22 @@ def test_pull_dry_run_previews_without_applying(tmp_path, bare_remote, monkeypat
     assert "Tracking" not in out
 
 
+@pytest.fixture
+def git_identity(monkeypatch):
+    for key in ("GIT_AUTHOR", "GIT_COMMITTER"):
+        monkeypatch.setenv(f"{key}_NAME", "Tester")
+        monkeypatch.setenv(f"{key}_EMAIL", "t@example.com")
+
+
 def _git_out(repo, *args):
     return subprocess.run(
         ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
     ).stdout.strip()
 
 
-def test_pull_tracks_remote_branch_when_upstream_missing(tmp_path, bare_remote, monkeypatch):
+def test_pull_tracks_remote_branch_when_upstream_missing(
+    tmp_path, bare_remote, monkeypatch, git_identity
+):
     machine_a = tmp_path / "machine-a"
     machine_a.mkdir()
     _switch_vault(monkeypatch, machine_a, tmp_path / "none-a.toml")
@@ -148,7 +157,9 @@ def test_pull_tracks_remote_branch_when_upstream_missing(tmp_path, bare_remote, 
     assert row is not None and row.shortcut == "from-a"
 
 
-def test_pull_errors_when_remote_lacks_branch(tmp_path, bare_remote, monkeypatch, capsys):
+def test_pull_errors_when_remote_lacks_branch(
+    tmp_path, bare_remote, monkeypatch, capsys, git_identity
+):
     machine_a = tmp_path / "machine-a"
     machine_a.mkdir()
     _switch_vault(monkeypatch, machine_a, tmp_path / "none-a.toml")
