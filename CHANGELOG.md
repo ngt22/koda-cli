@@ -14,8 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `koda list --type <type>` filters by the frontmatter `type` (exact match),
   with `--lists` and `--templates` as shorthands for `--type list` and
   `--type template`. Works with `--json` too.
+- Templates: `koda add --from <template>` asks each field (or takes
+  `-V KEY=VALUE`) and saves the filled-in text as a new entry with the
+  template's title, shortcut, tags, `type` and frontmatter properties. `-n`
+  previews it. A template is an entry with `type: template` (`fields`,
+  `output`, a `${key}` body).
+- 18 built-in templates: todo, ssh-host, systemd-unit, compose-service, cron,
+  issue, pr, commit, prompt, daily, meeting, journal, workout, travel, recipe,
+  song, movie, book. `koda list --templates` lists them after your own, and
+  `koda edit <name>` copies one into the vault to customize it.
 
 ### Changed
+- `koda exec` refuses to run a `type: template` entry.
 - The cache schema is now version 2 (a `props` column). An existing cache is
   upgraded in place on the next command, keeping each entry's review state.
 

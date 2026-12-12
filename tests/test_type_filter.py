@@ -26,7 +26,7 @@ def _json_titles(entry_type, capsys):
 
 def test_type_is_exact_match(seeded, capsys):
     assert _json_titles("list", capsys) == ["Groceries"]
-    assert _json_titles("template", capsys) == ["SSH host"]
+    assert _json_titles("template", capsys)[0] == "SSH host"  # built-ins follow
     assert _json_titles("song", capsys) == ["A song"]
 
 

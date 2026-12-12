@@ -1,0 +1,231 @@
+"""Templates: parsing, substitution, built-ins, `koda a --from`, list/edit/exec integration."""
+
+import json
+from datetime import datetime
+
+import pytest
+import typer
+from _helpers import put_entry
+
+from koda import templates as t
+from koda.commands import exec as exec_cmd
+from koda.commands import memo
+from koda.md_store import parse_md
+
+
+class FakeStdin:
+    def __init__(self, tty=False):
+        self._tty = tty
+
+    def isatty(self):
+        return self._tty
+
+    def read(self):
+        return ""
+
+
+@pytest.fixture
+def no_tty(monkeypatch):
+    monkeypatch.setattr("sys.stdin", FakeStdin(tty=False))
+
+
+def _add(name, *vars, **kw):
+    memo.add(
+        text=None,
+        tag=kw.get("tag"),
+        shortcut=kw.get("shortcut"),
+        title=None,
+        description=None,
+        quiet=True,
+        print_uid=False,
+        print_idx=False,
+        from_template=name,
+        vars=list(vars),
+        dry_run=kw.get("dry_run", False),
+    )
+
+
+# --- pure functions -------------------------------------------------------- #
+
+
+def test_substitute_only_known_keys():
+    assert t.substitute("a ${x} ${env} $1", {"x": "1"}) == "a 1 ${env} $1"
+
+
+def test_substitute_drops_lines_whose_placeholders_are_all_empty():
+    body = "Host ${h}\n    User ${u}\n    Port ${p}\nkeep ${unknown}"
+    out = t.substitute(body, {"h": "pi", "u": "", "p": "22"}, drop_empty_lines=True)
+    assert out == "Host pi\n    Port 22\nkeep ${unknown}"
+
+
+def test_normalize_kinds():
+    now = datetime(2026, 1, 2)
+    assert t.normalize_value(t.Field("d", "d", kind="date"), "today", now) == "2026-01-02"
+    checklist = t.Field("c", "c", kind="checklist")
+    assert t.normalize_value(checklist, "milk\n\n- [x] eggs\n") == "- [ ] milk\n- [x] eggs"
+    choice = t.Field("k", "k", kind="choice", choices=("a", "b"))
+    assert t.normalize_value(choice, "b") == "b"
+    with pytest.raises(t.TemplateError):
+        t.normalize_value(choice, "z")
+
+
+def test_parse_rejects_bad_fields():
+    with pytest.raises(t.TemplateError):
+        t.template_from_entry(
+            parse_md("---\ntype: template\nfields: [{ask: x}]\n---\nb"), "x", True
+        )
+    with pytest.raises(t.TemplateError):
+        t.template_from_entry(parse_md("---\ntitle: plain\n---\nb"), "x", True)
+
+
+def test_render_output_metadata():
+    tpl = t.load_builtin("song")
+    values = {**t.builtin_values(), "title": "Foo", "artist": "Bar", "album": "", "lyrics": ""}
+    values.update(released="", length="3:42")
+    entry = t.render(tpl, values)
+    assert entry.title == "Bar - Foo"
+    assert entry.tags == "music"
+    assert entry.extra == {"type": "song", "artist": "Bar", "length": "3:42"}
+    assert entry.content == "# Bar - Foo"
+
+
+def test_builtins_are_ordered_and_all_parse():
+    names = t.builtin_names()
+    assert names == list(t.BUILTIN_ORDER)
+    for name in names:
+        tpl = t.load_builtin(name)
+        assert tpl is not None and tpl.fields and tpl.title and tpl.description
+
+
+@pytest.mark.parametrize("name", t.BUILTIN_ORDER)
+def test_every_builtin_renders_with_required_fields(name):
+    tpl = t.load_builtin(name)
+    values = {f.key: (f.choices[0] if f.choices else "x") for f in tpl.fields if f.required}
+    values = {**{f.key: "" for f in tpl.fields}, **values}
+    entry = t.render(tpl, {**t.builtin_values(), **values})
+    assert entry.content.strip()
+    assert "${" not in (entry.title or "")
+
+
+# --- koda a --from ---------------------------------------------------------- #
+
+
+def test_add_from_builtin_saves_new_entry(db, no_tty):
+    _add("ssh-host", "host=pi2", "hostname=192.168.1.20", tag=["home"])
+    row = db.get_memo_by_shortcut("ssh-pi2")
+    assert row.title == "ssh pi2"
+    assert row.tags == "ssh,home"
+    assert "HostName 192.168.1.20" in row.content
+    assert "ProxyJump" not in row.content
+    assert row.source == "local"
+
+
+def test_add_from_missing_required_exits(db, no_tty, capsys):
+    with pytest.raises(typer.Exit):
+        _add("ssh-host", "host=pi2")
+    assert "hostname" in capsys.readouterr().err
+    assert db.get_memo_stats()[0] == 0
+
+
+def test_add_from_unknown_field_exits(db, no_tty, capsys):
+    with pytest.raises(typer.Exit):
+        _add("ssh-host", "host=a", "hostname=b", "nope=c")
+    assert "no field 'nope'" in capsys.readouterr().err
+
+
+def test_add_from_unknown_template_exits(db, no_tty):
+    with pytest.raises(typer.Exit) as exc:
+        _add("does-not-exist")
+    assert exc.value.exit_code == 2
+
+
+def test_add_from_dry_run_saves_nothing(db, no_tty, capsys):
+    _add("commit", "kind=feat", "subject=add templates", dry_run=True)
+    out = capsys.readouterr().out
+    assert "feat: add templates" in out
+    assert db.get_memo_stats()[0] == 0
+
+
+def test_add_from_duplicate_shortcut_exits(db, no_tty):
+    _add("ssh-host", "host=pi2", "hostname=a")
+    with pytest.raises(typer.Exit):
+        _add("ssh-host", "host=pi2", "hostname=b")
+
+
+def test_add_from_interactive_prompts(db, monkeypatch):
+    monkeypatch.setattr("sys.stdin", FakeStdin(tty=True))
+    answers = iter(["nope", "chore", "", "", "Bump deps"])  # bad choice, then empty subject
+    asked = []
+
+    def fake_input(prompt):
+        asked.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    monkeypatch.setattr(memo, "launch_editor", lambda path: None)
+    _add("commit")
+    assert db.get_latest_entry().content.startswith("chore: Bump deps")
+    assert asked[0].startswith("Type (feat/fix/")
+    assert len(asked) == 5
+
+
+def test_vault_template_wins_over_builtin(db, no_tty):
+    custom = "---\ntype: template\nfields: [{key: host, required: true}]\n---\nonly ${host}"
+    entry = parse_md(custom)
+    put_entry(entry.content, idx=5, shortcut="ssh-host", extra=entry.extra)
+    _add("ssh-host", "host=box")
+    assert db.get_latest_entry().content == "only box"
+
+
+# --- list / edit / exec ----------------------------------------------------- #
+
+
+def test_list_templates_json_includes_unshadowed_builtins(db, capsys):
+    put_entry(
+        "x ${a}", idx=0, shortcut="todo", extra={"type": "template", "fields": [{"key": "a"}]}
+    )
+    memo._emit_list_json(None, None, None, False, None, None, "template")
+    data = json.loads(capsys.readouterr().out)
+    names = [d["shortcut"] for d in data]
+    assert names[0] == "todo" and data[0]["source"] == "local"
+    assert names[1:] == [n for n in t.BUILTIN_ORDER if n != "todo"]
+    assert all(d["source"] == "builtin" for d in data[1:])
+
+
+def test_list_templates_table_shows_builtins(db, capsys):
+    memo.list_memos(
+        ref=None,
+        query=None,
+        tag=None,
+        exclude_tag=None,
+        shortcuts_only=False,
+        entry_type=None,
+        lists_only=False,
+        templates_only=True,
+        per_page=None,
+        page=1,
+        sort_by=None,
+        desc=None,
+        rows=None,
+        truncate=None,
+        columns=None,
+        display=None,
+        json_output=False,
+    )
+    out = capsys.readouterr().out
+    assert "Built-in templates" in out and "ssh-host" in out
+
+
+def test_edit_builtin_copies_into_vault(db, monkeypatch):
+    monkeypatch.setattr(memo, "launch_editor", lambda path: None)
+    memo.edit(ref="song", quiet=True)
+    row = db.get_memo_by_shortcut("song")
+    assert row is not None and row.props["type"] == "template"
+    assert row.source == "local"
+
+
+def test_exec_refuses_template(db, capsys):
+    put_entry("echo ${a}", idx=0, shortcut="tpl", extra={"type": "template"})
+    with pytest.raises(typer.Exit):
+        exec_cmd.exec_memo(ref="tpl", extra=None, vars=None, force=False, dry_run=False)
+    assert "is a template" in capsys.readouterr().err

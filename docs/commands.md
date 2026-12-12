@@ -55,6 +55,32 @@ uid=$(koda a "text" --quiet --print-uid)
 
 [Scripting](scripting.md#identifying-an-entry) explains when a script should use the uid, the shortcut or the index.
 
+### Templates (`--from`)
+
+A template asks for a few values and saves the filled-in text as a new entry. koda ships 18 built-in templates; list them with `koda l --templates`.
+
+```bash
+koda a --from ssh-host                     # asks Host alias, HostName, User, ... then saves
+koda a --from ssh-host -V host=pi2 -V hostname=192.168.1.20   # answered fields are not asked
+koda a --from song -t anime                # extra tags on top of the template's own
+koda a --from commit -n                    # print the result instead of saving it
+koda l --templates                         # your templates, then the built-ins
+koda e ssh-host                            # copy a built-in into the vault and edit it
+```
+
+| Built-in | Saves |
+|---|---|
+| `todo` | A checklist (`type: list`), one `- [ ]` item per line |
+| `ssh-host`, `systemd-unit`, `compose-service`, `cron` | A `~/.ssh/config` Host block, a `.service` unit, a compose service, a crontab line |
+| `issue`, `pr`, `commit`, `prompt` | An issue draft, a PR description, a Conventional Commits message, an AI prompt |
+| `daily`, `meeting`, `journal`, `workout`, `travel` | A daily report, meeting notes, a journal entry, an exercise or practice log, a trip plan |
+| `recipe`, `song`, `movie`, `book` | Records whose metadata (artist, rating, ...) goes into the frontmatter |
+
+- **Answers.** On a terminal koda asks each field in turn; multi-line fields open `$EDITOR`, and a field shown with `[value]` takes that default on Enter. Without a terminal it asks nothing: every required field must come from `-V KEY=VALUE`, or koda exits with status 1 and names the missing ones. `-V` here takes `KEY=VALUE` only.
+- **The new entry** is an ordinary entry: the template sets its title, shortcut, tags, `type` and frontmatter properties, and `-t`, `-s`, `--title` and `--description` override them. It is trusted (`source=local`) like any `koda add`.
+- **Your own templates** are entries with `type: template`; one whose shortcut matches a built-in's name is used instead of the built-in. The format is in [Storage](storage.md#templates). `koda x` refuses to run a template.
+- Write the result to a file with `koda r`, e.g. `koda r ssh-pi2 > ~/.ssh/config.d/pi2` together with `Include ~/.ssh/config.d/*` in `~/.ssh/config`.
+
 ### List
 
 ```bash
@@ -65,7 +91,7 @@ koda l -T archive               # exclude entries tagged "archive"
 koda l -S                       # only entries that have a shortcut
 koda l --type song              # only entries whose frontmatter has `type: song`
 koda l --lists                  # same as --type list
-koda l --templates              # same as --type template
+koda l --templates              # same as --type template, followed by the built-in templates
 koda l -l 50 -p 2              # 50 entries per page, page 2
 koda l -b created_at --desc     # sort by creation date descending
 koda l --columns idx,uid,sc,tags,title,content,created_at   # all columns
