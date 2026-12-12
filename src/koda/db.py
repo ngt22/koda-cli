@@ -17,11 +17,11 @@ class DatabaseError(RuntimeError):
 
 
 # Bump on schema change; a mismatch drops and rebuilds the cache.
-CACHE_SCHEMA_VERSION = 1
+CACHE_SCHEMA_VERSION = 2
 
 # Order must match MemoRow fields.
 _MEMO_COLUMNS = (
-    "uid, idx, content, tags, shortcut, created_at, modified_at, source, title, description"
+    "uid, idx, content, tags, shortcut, created_at, modified_at, source, title, description, props"
 )
 
 _CREATE_TABLE = """
@@ -37,6 +37,7 @@ _CREATE_TABLE = """
         source       TEXT NOT NULL DEFAULT 'local',
         title        TEXT,
         description  TEXT,
+        props        TEXT,
         path         TEXT,
         mtime        REAL,
         body_hash    TEXT,
@@ -70,7 +71,13 @@ class MemoDatabase:
             os.chmod(self.path.parent, 0o700)
         with self.connection() as conn:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
-            if version != CACHE_SCHEMA_VERSION:
+            if version == 1:
+                # v1 → v2 adds props. Keep the trust ledger (source, blessed_hash);
+                # clearing mtime makes the next reconcile re-read every file.
+                conn.execute("ALTER TABLE memos ADD COLUMN props TEXT")
+                conn.execute("UPDATE memos SET mtime = NULL")
+                conn.execute(f"PRAGMA user_version = {CACHE_SCHEMA_VERSION}")
+            elif version != CACHE_SCHEMA_VERSION:
                 conn.execute("DROP TABLE IF EXISTS memos")
                 conn.execute(_CREATE_TABLE)
                 conn.execute(
@@ -238,6 +245,7 @@ class MemoDatabase:
         source: str,
         title: str | None,
         description: str | None,
+        props: str,
         path: str,
         mtime: float,
         body_hash: str,
@@ -248,13 +256,13 @@ class MemoDatabase:
                 """
                 INSERT INTO memos
                     (uid, idx, content, tags, shortcut, created_at, modified_at,
-                     source, title, description, path, mtime, body_hash, blessed_hash)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     source, title, description, props, path, mtime, body_hash, blessed_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(uid) DO UPDATE SET
                     idx=excluded.idx, content=excluded.content, tags=excluded.tags,
                     shortcut=excluded.shortcut, created_at=excluded.created_at,
                     modified_at=excluded.modified_at, source=excluded.source,
-                    title=excluded.title, description=excluded.description,
+                    title=excluded.title, description=excluded.description, props=excluded.props,
                     path=excluded.path, mtime=excluded.mtime,
                     body_hash=excluded.body_hash, blessed_hash=excluded.blessed_hash
                 """,
@@ -269,6 +277,7 @@ class MemoDatabase:
                     source,
                     title,
                     description,
+                    props,
                     path,
                     mtime,
                     body_hash,

@@ -91,7 +91,7 @@ The keys of the `--json` output are listed in [Scripting](scripting.md#json-outp
 
 ### Show
 
-Display a single entry under a header: index, uid, shortcut, creation date (plus the modification date when it differs), title and tags. The description is not shown; `--json` returns every field.
+Display a single entry under a header: index, uid, shortcut, creation date (plus the modification date when it differs), title, description and tags, followed by any other frontmatter keys (`type` first, then file order, lists joined with `, `). `--json` returns every field.
 
 ```bash
 koda s web-srv        # by shortcut

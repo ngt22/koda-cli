@@ -1,7 +1,8 @@
 """Data models and identity helpers shared by every layer."""
 
 import hashlib
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Optional
 
@@ -48,17 +49,20 @@ class MemoRow:
     source: str = "local"
     title: str | None = None
     description: str | None = None
+    # Frontmatter keys koda does not manage (``type``, ``artist``, Obsidian props), in file order.
+    props: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_row(cls, row) -> Optional["MemoRow"]:
         if row is None:
             return None
-        assert len(row) == 10, f"expected 10 columns, got {len(row)}"
-        return cls(*row)
+        assert len(row) == 11, f"expected 11 columns, got {len(row)}"
+        props = row[10]
+        return replace(cls(*row[:10]), props=json.loads(props) if props else {})
 
     @classmethod
     def from_rows(cls, rows) -> list["MemoRow"]:
-        return [cls(*row) for row in rows]
+        return [m for m in (cls.from_row(row) for row in rows) if m is not None]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -72,4 +76,5 @@ class MemoRow:
             "source": self.source,
             "title": self.title,
             "description": self.description,
+            "props": self.props,
         }
