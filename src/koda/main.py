@@ -63,7 +63,10 @@ class KodaGroup(TyperGroup):
         items = super().shell_complete(ctx, incomplete)
         if incomplete.startswith("-"):
             return items
-        from click.shell_completion import CompletionItem
+        try:
+            from typer._click.shell_completion import CompletionItem  # typer >= 0.26 vendors click
+        except ImportError:
+            from click.shell_completion import CompletionItem
 
         from .completion import complete_ref
 
