@@ -321,11 +321,19 @@ def _emit_list_json(
     shortcuts_only: bool,
     sort_by: str | None,
     desc: bool | None,
+    entry_type: str | None = None,
 ) -> None:
     init_db()
     sort_col, desc = resolve_sort(sort_by, desc)
     rows = get_db().get_memos(
-        query, tag, exclude_tag, shortcuts_only, limit=None, sort_by=sort_col, desc=desc
+        query,
+        tag,
+        exclude_tag,
+        shortcuts_only,
+        limit=None,
+        sort_by=sort_col,
+        desc=desc,
+        entry_type=entry_type,
     )
     sys.stdout.write(json.dumps([r.to_dict() for r in rows], ensure_ascii=False, indent=2) + "\n")
 
@@ -394,6 +402,7 @@ def _list_memos_impl(
     truncate: int | None = None,
     columns: list[str] | None = None,
     display: str | None = None,
+    entry_type: str | None = None,
 ) -> None:
     init_db()
 
@@ -423,7 +432,9 @@ def _list_memos_impl(
         exit_error("--rows must be an integer of 0 or greater.")
     rows_value = None if parsed_rows == 0 else parsed_rows
 
-    total_count, max_idx = get_db().get_memo_stats(query, tag, exclude_tag, shortcuts_only)
+    total_count, max_idx = get_db().get_memo_stats(
+        query, tag, exclude_tag, shortcuts_only, entry_type
+    )
     total_pages = (total_count + per_page - 1) // per_page if total_count else 0
 
     if total_pages > 0 and page > total_pages:
@@ -445,9 +456,10 @@ def _list_memos_impl(
         offset=offset,
         sort_by=sort_col,
         desc=desc,
+        entry_type=entry_type,
     )
     if not memos:
-        if query or tag or exclude_tag or shortcuts_only:
+        if query or tag or exclude_tag or shortcuts_only or entry_type:
             console.print("[yellow]No entries found.[/yellow]")
             console.print("[dim]Total: 0 | Pages: 0 | Max IDX: -[/dim]")
         else:
@@ -487,6 +499,19 @@ def _list_memos_impl(
         console.print(f"[dim]Page {page}/{total_pages} — next: koda l -p {page + 1}[/dim]")
 
 
+def _resolve_type_filter(
+    entry_type: str | None, lists_only: bool, templates_only: bool
+) -> str | None:
+    picked = [t for t, on in (("list", lists_only), ("template", templates_only)) if on]
+    if entry_type is not None:
+        entry_type = entry_type.strip() or None
+        if entry_type:
+            picked.append(entry_type)
+    if len(picked) > 1:
+        exit_error("Use only one of --type, --lists and --templates.")
+    return picked[0] if picked else None
+
+
 @app.command(name="list", rich_help_panel="Core")
 def list_memos(
     ref: str | None = typer.Argument(
@@ -506,6 +531,11 @@ def list_memos(
     shortcuts_only: bool = typer.Option(
         False, "--shortcuts", "-S", help="Show only entries that have a shortcut."
     ),
+    entry_type: str | None = typer.Option(
+        None, "--type", help="Exact match on the frontmatter `type` (e.g. list, template, song)."
+    ),
+    lists_only: bool = typer.Option(False, "--lists", help="Same as --type list."),
+    templates_only: bool = typer.Option(False, "--templates", help="Same as --type template."),
     per_page: int | None = typer.Option(
         None, "--per-page", "-l", help="Entries per page. [config: list.per_page]"
     ),
@@ -558,8 +588,9 @@ def list_memos(
     if ref is not None:
         show(ref, json_output=json_output)
         return
+    entry_type = _resolve_type_filter(entry_type, lists_only, templates_only)
     if json_output:
-        _emit_list_json(query, tag, exclude_tag, shortcuts_only, sort_by, desc)
+        _emit_list_json(query, tag, exclude_tag, shortcuts_only, sort_by, desc, entry_type)
         return
     parsed_columns: list[str] | None = None
     if columns is not None:
@@ -583,6 +614,7 @@ def list_memos(
         truncate,
         parsed_columns,
         parsed_display,
+        entry_type,
     )
 
 

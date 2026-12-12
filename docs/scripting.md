@@ -63,7 +63,7 @@ grep -l "^uid: $uid$" ~/.local/share/koda/entries/*.md     # the entry's file
 | `source` | `local` (reviewed on this machine) or `remote` (not reviewed yet) |
 | `props` | Object of the frontmatter keys koda does not manage (`type`, Obsidian properties, your own fields), in file order with their YAML values; `{}` when there are none |
 
-- `list --json` takes the same filters as the table view (`-q`, `-t`, `-T`, `-S`) and ignores paging: every match is printed.
+- `list --json` takes the same filters as the table view (`-q`, `-t`, `-T`, `-S`, `--type`, `--lists`, `--templates`) and ignores paging: every match is printed.
 - The order follows `--sort-by` / `--desc` and the `list.sort_by` / `list.desc` settings (index order unless changed). Sort in `jq` when the order matters.
 - `-t` and `-T` match by substring: `-t dev` also returns entries tagged `devops`. Filter in `jq` for an exact tag.
 - The file path is not part of the output. Find the file by its uid, as shown above.

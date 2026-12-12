@@ -63,6 +63,9 @@ koda l -q "docker"              # substring search on body, title or description
 koda l -t linux                 # filter by tag substring
 koda l -T archive               # exclude entries tagged "archive"
 koda l -S                       # only entries that have a shortcut
+koda l --type song              # only entries whose frontmatter has `type: song`
+koda l --lists                  # same as --type list
+koda l --templates              # same as --type template
 koda l -l 50 -p 2              # 50 entries per page, page 2
 koda l -b created_at --desc     # sort by creation date descending
 koda l --columns idx,uid,sc,tags,title,content,created_at   # all columns
@@ -78,6 +81,7 @@ koda l web-srv                  # a single ref: same as `koda s web-srv`
 Default columns: `IDX`, `SC`, `Tags`, `Content`. Available columns: `idx`, `uid`, `sc`, `tags`, `title`, `content`, `created_at` (`idx` is required).
 Sort columns: `idx`, `uid`, `tags`, `content`, `title`, `description`, `created_at`, `modified_at`, `shortcut`.
 Tag filters (`-t`, `-T`) match by substring here and in `remove` and `pick`: `-t dev` also selects entries tagged `devops`.
+`--type` matches the frontmatter `type` exactly (`--type list` does not select `type: listing`). Use only one of `--type`, `--lists` and `--templates`.
 The keys of the `--json` output are listed in [Scripting](scripting.md#json-output).
 
 **Display modes (`--display` / `-d`):** Control what the Content column cell shows.
