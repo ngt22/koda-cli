@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `koda show` and `--json` (`props`) include frontmatter keys koda does not
   manage, such as `type` and your own Obsidian properties. `koda show` also
   prints the description.
+- `koda list --type <type>` filters by the frontmatter `type` (exact match),
+  with `--lists` and `--templates` as shorthands for `--type list` and
+  `--type template`. Works with `--json` too.
 
 ### Changed
 - The cache schema is now version 2 (a `props` column). An existing cache is

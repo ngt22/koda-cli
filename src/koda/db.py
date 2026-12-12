@@ -100,7 +100,7 @@ class MemoDatabase:
             return self.next_idx(conn)
 
     @staticmethod
-    def _filters(query=None, tag=None, exclude_tag=None, shortcuts_only=False):
+    def _filters(query=None, tag=None, exclude_tag=None, shortcuts_only=False, entry_type=None):
         sql = " WHERE 1=1"
         params: list = []
         if query:
@@ -114,6 +114,9 @@ class MemoDatabase:
             params.append(f"%{exclude_tag}%")
         if shortcuts_only:
             sql += " AND shortcut IS NOT NULL AND shortcut != ''"
+        if entry_type:
+            sql += " AND json_extract(props, '$.type') = ?"
+            params.append(entry_type)
         return sql, tuple(params)
 
     def get_memos(
@@ -126,10 +129,11 @@ class MemoDatabase:
         offset: int = 0,
         sort_by="idx",
         desc=False,
+        entry_type: str | None = None,
     ) -> list[MemoRow]:
         order_column = sort_by if sort_by in VALID_SORT_COLUMNS else "idx"
         order_direction = "DESC" if desc else "ASC"
-        where_sql, params = self._filters(query, tag, exclude_tag, shortcuts_only)
+        where_sql, params = self._filters(query, tag, exclude_tag, shortcuts_only, entry_type)
         sql = (
             f"SELECT {_MEMO_COLUMNS} FROM memos"
             f"{where_sql} ORDER BY {order_column} {order_direction}, id ASC"
@@ -140,8 +144,10 @@ class MemoDatabase:
         with self.connection() as conn:
             return MemoRow.from_rows(conn.execute(sql, params).fetchall())
 
-    def get_memo_stats(self, query=None, tag=None, exclude_tag=None, shortcuts_only=False):
-        where_sql, params = self._filters(query, tag, exclude_tag, shortcuts_only)
+    def get_memo_stats(
+        self, query=None, tag=None, exclude_tag=None, shortcuts_only=False, entry_type=None
+    ):
+        where_sql, params = self._filters(query, tag, exclude_tag, shortcuts_only, entry_type)
         sql = f"SELECT COUNT(*), MAX(idx) FROM memos{where_sql}"
         with self.connection() as conn:
             return conn.execute(sql, params).fetchone()
