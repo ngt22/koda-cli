@@ -1,6 +1,6 @@
 # Storage: Markdown files and the vault
 
-The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). If `~/.koda-cli`, the default before 0.7.0, already exists, koda keeps using it; to switch, move it (`mv ~/.koda-cli ~/.local/share/koda`) or set `vault.path`. The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
+The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
 
 | Path | Contents |
 |---|---|
@@ -53,6 +53,48 @@ kubectl rollout restart deployment/${svc} -n production
 - **The entry starts unreviewed** (`source=remote`), like any file koda did not write itself: `koda x` asks before running it until you review it with `koda edit`.
 - **Shortcuts are not checked here.** `koda add -s` rejects a reserved or duplicate shortcut, but a `shortcut:` typed into a file is taken as is. If another entry already uses it, one of the two silently loses it.
 
+## Templates
+
+A template is an entry with `type: template`. `fields` lists what `koda add --from` asks, `output` sets the new entry's frontmatter, and the body is the text to fill in:
+
+```markdown
+---
+title: SSH host
+shortcut: ssh-host
+type: template
+fields:
+- {key: host, ask: "Host alias", required: true}
+- {key: port, ask: "Port", default: "22"}
+- {key: jump, ask: "ProxyJump (blank for none)"}
+output:
+  title: "ssh ${host}"
+  shortcut: "ssh-${host}"
+  tags: [ssh]
+---
+Host ${host}
+    Port ${port}
+    ProxyJump ${jump}
+```
+
+| Field key | Meaning |
+|---|---|
+| `key` | Name used as `${key}` (letters, digits, `_`). Required |
+| `ask` | The question; defaults to `key` |
+| `default` | Value taken on Enter, or when there is no terminal. Plain text: nothing is executed |
+| `required` | `true` refuses an empty answer |
+| `kind` | `text` (default), `multiline` (opens `$EDITOR`), `checklist` (each line becomes `- [ ] line`), `date` (`today` becomes the date), `choice` (one of `choices: [...]`) |
+
+| Output key | Meaning |
+|---|---|
+| `title`, `shortcut`, `description` | Text with `${key}` placeholders |
+| `tags` | List of tags, placeholders allowed |
+| `type` | The new entry's `type` (e.g. `song`, `list`) |
+| `props` | Field keys whose answers are also stored as frontmatter properties (empty answers are skipped) |
+
+- Only declared keys are replaced, plus `${_date}` (today, `YYYY-MM-DD`) and `${_now}` (date and time). Any other `${VAR}` stays as written, ready for `koda x -V VAR=...`.
+- A line whose placeholders are all empty answers is dropped, so an unset optional field does not leave `ProxyJump ` behind.
+- The built-in templates are the files in `koda/builtin_templates/` of the installed package; `koda edit <name>` copies one into the vault so you can change it.
+
 ## Obsidian and external editing
 
 The vault at `~/.local/share/koda` is an ordinary folder of Markdown files, so any editor works — but it pairs especially well with **Obsidian**: point an Obsidian vault at `~/.local/share/koda` and browse, search, and edit entries as notes. The `.koda/` cache directory is hidden, so it stays out of your way.
@@ -68,23 +110,7 @@ koda x deploy       # no prompt once trusted
 
 `koda edit` opens the entry's `.md` in `$EDITOR`, and the act of reviewing it clears the flag back to `local`. (This is the same trust model used for entries arriving via `koda pull`.)
 
-## Store management (`migrate`, `reindex`)
-
-### Migrating from the SQLite store
-
-Older koda versions stored entries in a SQLite database (`~/.local/share/koda/koda.db`). `migrate` reads that database once and writes one Markdown file per entry into the new vault, then builds the cache.
-
-```bash
-koda migrate                       # import ~/.local/share/koda/koda.db
-koda migrate --from /path/koda.db  # import a database elsewhere
-koda migrate -f                    # migrate even if the vault already has entries
-```
-
-The database sits in the default vault folder itself. It stays there untouched, and `koda push` adds `/koda.db` to the vault's `.gitignore` so it is never synced. Delete it once you have checked the migration.
-
-After migrating, open `~/.local/share/koda` in Obsidian or run `koda list` to verify.
-
-### Reindex
+## Reindex
 
 The cache (`~/.local/share/koda/.koda/cache.db`) is rebuilt from the `.md` files. If it ever looks stale, rebuild it explicitly:
 

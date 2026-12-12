@@ -6,7 +6,7 @@ Completion runs on every TAB, so failures return no candidates instead of printi
 import contextlib
 import io
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 
 from rich.cells import cell_len, set_cell_size
 from rich.markup import escape
@@ -15,6 +15,7 @@ from .cmd_helpers.display import first_line
 from .constants import TAG_SEPARATOR
 from .reconcile import reconcile_all
 from .runtime import get_db, get_entries_dir, get_vault
+from .templates import builtin_names, load_builtin
 
 Candidate = tuple[str, str]
 
@@ -81,15 +82,23 @@ def complete_ref(incomplete: str) -> list[Candidate]:
     return list(_filter(shortcut_candidates(), incomplete))
 
 
-def complete_template(
-    incomplete: str, extra: Callable[[], list[Candidate]] | None = None
-) -> list[Candidate]:
-    """Vault templates; ``extra`` adds bundled ones (vault names win on conflict)."""
+def _builtin_templates() -> list[Candidate]:
+    out = []
+    for name in builtin_names():
+        try:
+            tpl = load_builtin(name)
+        except Exception:
+            continue
+        out.append((name, _describe(tpl.title or "") if tpl else ""))
+    return out
+
+
+def complete_template(incomplete: str) -> list[Candidate]:
+    """Vault templates, then the built-ins they do not shadow (as `koda list --templates`)."""
     found = shortcut_candidates("template")
     names = {name for name, _ in found}
-    if extra is not None:
-        found += [c for c in extra() if c[0] not in names]
-    return sorted(_filter(found, incomplete))
+    found += [c for c in _builtin_templates() if c[0] not in names]
+    return list(_filter(found, incomplete))
 
 
 def complete_tag(incomplete: str) -> list[str]:

@@ -49,6 +49,7 @@ Next: `koda p -x` picks an entry with fzf and runs it, `koda e ll` opens the ent
 | You want to | How |
 |---|---|
 | Save text from an argument, a pipe, a heredoc or `$EDITOR` | [`add`](docs/commands.md#add) |
+| Fill in a template (an SSH host, a song, a daily report…) one question at a time | [`add --from`](docs/commands.md#templates---from) with 18 built-in templates |
 | Find it again by index, shortcut, tag, substring or fuzzy search | [`list`](docs/commands.md#list), [`show`](docs/commands.md#show), [`pick`](docs/commands.md#pick--interactive-launcher-fzf) (fzf) |
 | Run an entry as a shell command, filling `${KEY}` / `$1` at call time | [`exec`](docs/commands.md#execute-exec--run-a-saved-command) with [`-V`](docs/commands.md#variable-substitution--v----var) |
 | Drop a stored value into another command | [`raw`](docs/commands.md#raw--body-only-output) prints the body only: `curl http://$(koda r web-ip):8080/healthz` |
@@ -102,7 +103,6 @@ Grouped the same way as `koda --help`.
 
 | Command | Alias | Description |
 |---|---|---|
-| [`migrate`](docs/storage.md#migrating-from-the-sqlite-store) | — | One-time import of a legacy `koda.db` → `.md` files |
 | [`reindex`](docs/storage.md#reindex) | — | Rebuild the cache from the `.md` files |
 
 **Config**
@@ -126,7 +126,7 @@ The single-letter command aliases are reserved and cannot be used as entry short
 | `-S` / `--shortcuts` | `list`, `pick` | Only entries that have a shortcut |
 | `-V` / `--var` | `raw`, `exec` | Fill `${KEY}` / `$1` placeholders ([details](docs/commands.md#variable-substitution--v----var)) |
 | `-n` / `--dry-run` | `exec`, `tag`, `move`, `shift`, `compact`, `push`, `pull` | Show what would happen and change nothing |
-| `-f` / `--force` | `remove`, `exec`, `migrate`, `config reset` | Go ahead without the confirmation or safety check |
+| `-f` / `--force` | `remove`, `exec`, `config reset` | Go ahead without the confirmation or safety check |
 | `--json` | `list`, `show`, `config` | Machine-readable output ([keys](docs/scripting.md#json-output)) |
 
 Other short flags are per command: `-s` is `--shortcut` on `add` but `--show` on `pick`. `koda <command> -h` lists every option.
@@ -160,7 +160,7 @@ uv tool uninstall koda-cli
 pipx uninstall koda-cli
 ```
 
-Data (`~/.local/share/koda/`, or `~/.koda-cli/` if you used koda before 0.7.0) and config (`~/.config/koda/`) are not removed by the tool manager. Delete them manually if you want a full cleanup.
+Data (`~/.local/share/koda/`) and config (`~/.config/koda/`) are not removed by the tool manager. Delete them manually if you want a full cleanup.
 
 ## Documentation
 
@@ -168,7 +168,7 @@ Data (`~/.local/share/koda/`, or `~/.koda-cli/` if you used koda before 0.7.0) a
 |---|---|
 | Every command by example, shortcuts, tags, variables, shell aliases | [docs/commands.md](docs/commands.md) |
 | For scripts and AI agents: identifiers, `--json` keys, exit codes, running without a terminal | [docs/scripting.md](docs/scripting.md) |
-| Markdown entry format, writing entry files by hand, Obsidian, `migrate`, `reindex` | [docs/storage.md](docs/storage.md) |
+| Markdown entry format, writing entry files by hand, Obsidian, `reindex` | [docs/storage.md](docs/storage.md) |
 | `config.toml` keys and environment variables | [docs/configuration.md](docs/configuration.md) |
 | Multi-machine sync over Git | [docs/sync.md](docs/sync.md) |
 | Threat model and mitigations | [docs/security.md](docs/security.md) |

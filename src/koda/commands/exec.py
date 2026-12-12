@@ -238,6 +238,10 @@ def exec_memo(
 
     init_db()
     row = resolve_ref(ref)
+    if row.props.get("type") == "template":
+        exit_error(
+            f"Entry {ref or row.idx} is a template; fill it with `koda a --from {ref or row.idx}`."
+        )
     content = _apply_vars(row.content.strip() if row.content else "", vars)
     shell = get_config().exec_shell
 

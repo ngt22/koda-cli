@@ -88,6 +88,12 @@ generate-report | koda add -t report --title "Nightly report" --quiet
 - `koda add "text"` still reads stdin to its end before it saves. Where stdin is a pipe that stays open, add `</dev/null`.
 - Two entries saved in the same second with identical text get the same `uid` and show up as one entry ([Markdown file format](storage.md#markdown-file-format)). Leave a second between such saves.
 
+**With a template.** `koda add --from <template> -V KEY=VALUE ...` fills every field from `-V` and saves the result; a missing required field exits with status 1 and names it. `koda l --templates --json` lists the templates with their `fields` and `output` under `props`; built-ins have `"source": "builtin"` and `idx: null`. Read one with `koda r <name>` for vault templates, and preview the result with `-n`.
+
+```bash
+koda a --from song -V title="Some Song" -V artist="Some Artist" -V released=2025-04-01 --quiet --print-uid
+```
+
 **By writing files.** A `.md` file placed in `entries/` becomes an entry on the next koda command, and changing or deleting a file changes or removes the entry. The rules are in [Writing an entry file by hand](storage.md#writing-an-entry-file-by-hand). Two things differ from `koda add`:
 
 - The entry starts unreviewed (`source=remote`), and an entry whose body is changed in its file becomes unreviewed again. `koda x` asks before it runs such an entry, and refuses when there is no terminal to ask on. A person reviews the entry with `koda edit <ref>`. `koda x <ref> -f` skips the check for one run; in an unattended script that switches the protection off for whatever the entry contains at that moment ([Remote trust boundary](sync.md#remote-trust-boundary)). Changing only the frontmatter (tags, title, shortcut) keeps the review state.

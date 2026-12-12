@@ -13,11 +13,11 @@ from rich.text import Text
 from ..cli_utils import ExitCode, confirm, entries, exit_error, plural
 from ..cmd_helpers.display import first_line, print_memo
 from ..cmd_helpers.parsing import parse_indices, parse_tag_args
-from ..completion import complete_ref, complete_tag, complete_type
+from ..completion import complete_ref, complete_tag, complete_template, complete_type
 from ..config import COLUMN_DEFS, DISPLAY_MODES, VALID_LIST_COLUMNS
 from ..constants import TAG_SEPARATOR
 from ..main import RESERVED_SHORTCUTS, SORT_HELP, VAR_HELP, app
-from ..md_store import MdEntry, read_entry, write_entry
+from ..md_store import MdEntry, read_entry, render_md, write_entry
 from ..models import compute_uid, now_str
 from ..reconcile import sync_path
 from ..runtime import (
@@ -36,6 +36,19 @@ from ..runtime import (
     resolve_sort,
     single_stdin_ref,
 )
+from ..templates import (
+    TEMPLATE_TYPE,
+    Field,
+    Template,
+    TemplateError,
+    builtin_names,
+    builtin_values,
+    load_builtin,
+    missing_required,
+    normalize_value,
+    render,
+    template_from_row,
+)
 
 
 def _write_new_entry(
@@ -45,6 +58,7 @@ def _write_new_entry(
     title: str | None,
     description: str | None = None,
     trusted: bool = True,
+    extra: dict | None = None,
 ) -> MdEntry:
     """Write a new ``.md`` and cache it; ``trusted=False`` keeps it ``source='remote'``."""
     now = now_str()
@@ -59,6 +73,7 @@ def _write_new_entry(
         description=description,
         created_at=now,
         modified_at=now,
+        extra=extra or {},
     )
     path = write_entry(entries_dir, entry)
     sync_path(get_db(), entries_dir, path, blessed=trusted)
@@ -129,18 +144,144 @@ def _add_impl(
         exit_error(f"Shortcut {shortcut!r} is already in use.")
 
     entry = _write_new_entry(content, formatted_tags, shortcut, title, description)
-    uid, new_idx = entry.uid, entry.idx
-    assert uid is not None
+    _report_saved(entry, quiet, print_uid, print_idx)
 
+
+def _report_saved(entry: MdEntry, quiet: bool, print_uid: bool, print_idx: bool) -> None:
+    assert entry.uid is not None
     if print_uid:
-        sys.stdout.write(uid + "\n")
+        sys.stdout.write(entry.uid + "\n")
     if print_idx:
-        sys.stdout.write(str(new_idx) + "\n")
+        sys.stdout.write(str(entry.idx) + "\n")
     if not quiet:
-        meta = f" | tags: {formatted_tags}" if formatted_tags else ""
-        meta += f" | sc=[bold green]{shortcut}[/bold green]" if shortcut else ""
-        meta += f" | title: {title}" if title else ""
-        console.print(f"[green]Saved [{new_idx}] ({uid}){meta}[/green]")
+        meta = f" | tags: {entry.tags}" if entry.tags else ""
+        meta += f" | sc=[bold green]{entry.shortcut}[/bold green]" if entry.shortcut else ""
+        meta += f" | title: {entry.title}" if entry.title else ""
+        console.print(f"[green]Saved [{entry.idx}] ({entry.uid}){meta}[/green]")
+
+
+def resolve_template(name: str) -> Template:
+    """Vault entry (shortcut or idx) first, then the built-in of that name."""
+    db = get_db()
+    row = db.get_memo_by_idx(int(name)) if name.isdigit() else db.get_memo_by_shortcut(name)
+    try:
+        if row is not None:
+            return template_from_row(row, name)
+        tpl = load_builtin(name)
+    except TemplateError as e:
+        exit_error(str(e))
+    if tpl is None:
+        exit_error(
+            f"No template {name!r}. Built-in: {', '.join(builtin_names())}. "
+            "See `koda list --templates`.",
+            code=ExitCode.NOT_FOUND,
+        )
+    return tpl
+
+
+def _parse_template_vars(tpl: Template, vars: list[str] | None) -> dict[str, str]:
+    known = {f.key: f for f in tpl.fields}
+    values: dict[str, str] = {}
+    for spec in vars or []:
+        m = re.match(r"^(\w+)=(.*)$", spec.strip(), re.DOTALL)
+        if not m:
+            exit_error(f"--from takes -V KEY=VALUE (got {spec!r}).")
+        key, value = m.group(1), m.group(2)
+        if key not in known:
+            exit_error(f"Template {tpl.name!r} has no field {key!r}. Fields: {', '.join(known)}.")
+        try:
+            values[key] = normalize_value(known[key], value)
+        except TemplateError as e:
+            exit_error(str(e))
+    return values
+
+
+def _ask_field(fld: Field) -> str:
+    """Prompt on the terminal; multiline/checklist answers open $EDITOR."""
+    while True:
+        if fld.kind in ("multiline", "checklist"):
+            console.print(f"[bold]{fld.ask}[/bold] [dim](opening $EDITOR)[/dim]")
+            with tempfile.NamedTemporaryFile(suffix=".md", mode="w", delete=False) as tf:
+                tf.write(fld.default or "")
+                temp_path = tf.name
+            try:
+                launch_editor(temp_path)
+                raw = Path(temp_path).read_text()
+            finally:
+                Path(temp_path).unlink(missing_ok=True)
+        else:
+            hint = f" ({'/'.join(fld.choices)})" if fld.choices else ""
+            default = f" [{fld.default}]" if fld.default else ""
+            raw = input(f"{fld.ask}{hint}{default}: ")
+            if not raw.strip() and fld.default:
+                raw = fld.default
+        try:
+            value = normalize_value(fld, raw)
+        except TemplateError as e:
+            console.print(f"[yellow]{e}[/yellow]")
+            continue
+        if fld.required and not value:
+            console.print(f"[yellow]{fld.key} is required.[/yellow]")
+            continue
+        return value
+
+
+def _add_from_template(
+    name: str,
+    vars: list[str] | None,
+    tag: list[str] | None,
+    shortcut: str | None,
+    title: str | None,
+    description: str | None,
+    dry_run: bool,
+    quiet: bool,
+    print_uid: bool,
+    print_idx: bool,
+) -> None:
+    init_db()
+    tpl = resolve_template(name)
+    values = _parse_template_vars(tpl, vars)
+    interactive = sys.stdin.isatty()
+    for fld in tpl.fields:
+        if fld.key in values:
+            continue
+        if interactive:
+            values[fld.key] = _ask_field(fld)
+        else:
+            values[fld.key] = normalize_value(fld, fld.default or "")
+    missing = missing_required(tpl, values)
+    if missing:
+        exit_error(
+            f"Missing required field(s) for {tpl.name!r}: {', '.join(missing)}. "
+            "Pass them with -V KEY=VALUE."
+        )
+    entry = render(tpl, {**builtin_values(), **values})
+    extra_tags = parse_tag_args(tag)
+    if extra_tags:
+        current = [t for t in entry.tags.split(TAG_SEPARATOR) if t]
+        entry.tags = TAG_SEPARATOR.join(dict.fromkeys(current + extra_tags))
+    entry.shortcut = _validate_shortcut(shortcut) if shortcut is not None else entry.shortcut
+    entry.title = _validate_title(title) if title is not None else entry.title
+    if description is not None:
+        entry.description = description
+    if not entry.content.strip():
+        exit_error(f"Template {tpl.name!r} produced an empty body; nothing saved.")
+    if dry_run:
+        text = render_md(entry)
+        sys.stdout.write(text if text.endswith("\n") else text + "\n")
+        return
+    _validate_shortcut(entry.shortcut)
+    if entry.shortcut and get_db().get_memo_by_shortcut(entry.shortcut) is not None:
+        exit_error(f"Shortcut {entry.shortcut!r} is already in use. Override it with -s.")
+    saved = _write_new_entry(
+        entry.content,
+        entry.tags,
+        entry.shortcut,
+        entry.title,
+        entry.description,
+        extra=entry.extra,
+    )
+    _report_saved(saved, quiet, print_uid, print_idx)
 
 
 @app.command(rich_help_panel="Core")
@@ -173,8 +314,43 @@ def add(
     print_idx: bool = typer.Option(
         False, "--print-idx", help="Print the new entry's idx to stdout."
     ),
+    from_template: str | None = typer.Option(
+        None,
+        "--from",
+        help="Fill a template (shortcut, idx or built-in name) and save the result. "
+        "See `koda list --templates`.",
+        autocompletion=complete_template,
+    ),
+    vars: list[str] | None = typer.Option(
+        None, "--var", "-V", help="With --from: KEY=VALUE answers a field without asking."
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", "-n", help="With --from: print the entry instead of saving it."
+    ),
 ):
-    """Create an entry from arguments, stdin, or your editor. Alias: `koda a`."""
+    """Create an entry from arguments, stdin, your editor, or a template. Alias: `koda a`.
+
+    `--from <template>` asks each field in turn (or takes them from -V KEY=VALUE when
+    there is no terminal) and saves the filled-in result as a new entry.
+    """
+    if from_template is not None:
+        if text:
+            exit_error("--from does not take text arguments; answer fields with -V KEY=VALUE.")
+        _add_from_template(
+            from_template,
+            vars,
+            tag,
+            shortcut,
+            title,
+            description,
+            dry_run,
+            quiet,
+            print_uid,
+            print_idx,
+        )
+        return
+    if vars or dry_run:
+        exit_error("-V and -n are only used with --from.")
     _add_impl(
         text,
         tag,
@@ -285,6 +461,15 @@ def copy(
     console.print(f"[green]Copied [{row.idx}] → [{entry.idx}] ({entry.uid}).[/green]")
 
 
+def _copy_builtin_template(name: str) -> None:
+    """Copy a built-in template into the vault (shortcut = its name) so it can be edited."""
+    tpl = load_builtin(name)
+    if tpl is None:
+        return
+    _write_new_entry(tpl.body, "", name, tpl.title, tpl.description, extra=dict(tpl.entry.extra))
+    console.print(f"[dim]Copied built-in template {name!r} into the vault.[/dim]")
+
+
 @app.command(rich_help_panel="Core")
 def edit(
     ref: str | None = typer.Argument(
@@ -294,6 +479,8 @@ def edit(
 ):
     """Open the entry's ``.md`` in $EDITOR; saving marks it reviewed (trusted). Alias: `koda e`."""
     init_db()
+    if ref is not None and not ref.isdigit() and get_db().get_memo_by_shortcut(ref) is None:
+        _copy_builtin_template(ref)
     row = resolve_ref(ref)
     path = entry_file(row)
     if path is None or not path.exists():
@@ -346,7 +533,52 @@ def _emit_list_json(
         desc=desc,
         entry_type=entry_type,
     )
-    sys.stdout.write(json.dumps([r.to_dict() for r in rows], ensure_ascii=False, indent=2) + "\n")
+    data = [r.to_dict() for r in rows]
+    if entry_type == TEMPLATE_TYPE and not (query or tag or exclude_tag or shortcuts_only):
+        data += [_builtin_template_dict(t) for t in _unshadowed_builtins()]
+    sys.stdout.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def _unshadowed_builtins() -> list[Template]:
+    """Built-in templates whose name no vault shortcut overrides, in display order."""
+    db = get_db()
+    out = []
+    for name in builtin_names():
+        if db.get_memo_by_shortcut(name) is None:
+            tpl = load_builtin(name)
+            if tpl is not None:
+                out.append(tpl)
+    return out
+
+
+def _builtin_template_dict(tpl: Template) -> dict:
+    return {
+        "uid": None,
+        "idx": None,
+        "content": tpl.body,
+        "tags": [],
+        "shortcut": tpl.name,
+        "created_at": None,
+        "modified_at": None,
+        "source": "builtin",
+        "title": tpl.title,
+        "description": tpl.description,
+        "props": tpl.entry.extra,
+    }
+
+
+def _print_builtin_templates() -> None:
+    builtins = _unshadowed_builtins()
+    if not builtins:
+        return
+    table = Table(box=None, header_style="bold magenta", title="Built-in templates")
+    table.add_column("Name", style="bold green", no_wrap=True)
+    table.add_column("Title")
+    table.add_column("Description", style="dim")
+    for tpl in builtins:
+        table.add_row(tpl.name, tpl.title or "", tpl.description or "")
+    console.print(table)
+    console.print("[dim]Use: koda a --from <name> · customize: koda e <name>[/dim]")
 
 
 def _build_content_cell(
@@ -634,6 +866,8 @@ def list_memos(
         parsed_display,
         entry_type,
     )
+    if entry_type == TEMPLATE_TYPE and not (query or tag or exclude_tag or shortcuts_only):
+        _print_builtin_templates()
 
 
 @app.command(rich_help_panel="Core")

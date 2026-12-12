@@ -42,12 +42,14 @@ def test_types(seeded):
     assert completion.complete_type("") == ["list", "template"]
 
 
-def test_template_merges_bundled_without_overriding_vault(seeded):
-    bundled = [("ssh-host", "bundled"), ("daily", "Daily note")]
-    assert completion.complete_template("", extra=lambda: bundled) == [
-        ("daily", "Daily note"),
-        ("ssh-host", "Host ${host}"),
-    ]
+def test_template_lists_vault_then_unshadowed_builtins(seeded):
+    from koda.templates import builtin_names
+
+    names = [n for n, _ in completion.complete_template("")]
+    assert names[0] == "ssh-host"
+    assert names.count("ssh-host") == 1
+    assert set(builtin_names()) <= set(names)
+    assert completion.complete_template("tod") == [("todo", "Todo list")]
 
 
 def test_sees_files_added_outside_koda(seeded, vault):
@@ -75,6 +77,7 @@ def _zsh(args):
         ("koda l --type t", '"template"'),
         ("koda t 1 -T m", '"misc"'),
         ("koda gro", '"groceries":"- [ ] milk"'),
+        ("koda a --from to", '"todo":"Todo list"'),
     ],
 )
 def test_zsh_end_to_end(seeded, args, expected):

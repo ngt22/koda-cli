@@ -14,13 +14,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `koda list --type <type>` filters by the frontmatter `type` (exact match),
   with `--lists` and `--templates` as shorthands for `--type list` and
   `--type template`. Works with `--json` too.
+- Templates: `koda add --from <template>` asks each field (or takes
+  `-V KEY=VALUE`) and saves the filled-in text as a new entry with the
+  template's title, shortcut, tags, `type` and frontmatter properties. `-n`
+  previews it. A template is an entry with `type: template` (`fields`,
+  `output`, a `${key}` body).
+- 18 built-in templates: todo, ssh-host, systemd-unit, compose-service, cron,
+  issue, pr, commit, prompt, daily, meeting, journal, workout, travel, recipe,
+  song, movie, book. `koda list --templates` lists them after your own, and
+  `koda edit <name>` copies one into the vault to customize it.
 - Tab completion (`koda --install-completion`) now suggests shortcuts with
-  their title, tags for `-t`/`-T`, and types for `koda list --type`, read
-  from your vault.
+  their title, tags for `-t`/`-T`, types for `koda list --type`, and
+  templates (yours and built-in) for `koda add --from`, read from your vault.
 
 ### Changed
+- `koda exec` refuses to run a `type: template` entry.
 - The cache schema is now version 2 (a `props` column). An existing cache is
-  upgraded in place on the next command, keeping each entry's review state.
+  rebuilt on the next command, so every entry comes back unreviewed
+  (`source=remote`) once; review with `koda edit` before `koda x` runs it.
+
+### Removed
+- Backward-compatibility code: `koda migrate` (legacy SQLite `koda.db`
+  import), the `/koda.db` line `koda push` added to `.gitignore`, and the
+  `~/.koda-cli` vault fallback. Move an old `~/.koda-cli` to
+  `~/.local/share/koda` or set `vault.path`.
 
 ## [0.7.0] - 2026-12-12
 

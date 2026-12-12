@@ -1,14 +1,10 @@
 """Frontmatter keys koda does not manage (``props``): cache, show, --json, cache upgrade."""
 
 import json
-import sqlite3
 
 from _helpers import put_entry
 
-import koda.runtime as runtime
-from koda import reconcile
 from koda.commands import memo
-from koda.db import MemoDatabase
 
 _SONG = {
     "type": "song",
@@ -63,18 +59,3 @@ def test_show_prints_type_first_then_props_and_description(db, capsys):
         "Artist: Some Artist",
         "Genres: pop, rock",
     ]
-
-
-def test_v1_cache_upgrades_in_place_and_keeps_trust(db):
-    row = _song()
-    assert row.source == "local"
-    path = runtime.get_db().path
-    with sqlite3.connect(path) as conn:
-        conn.execute("ALTER TABLE memos DROP COLUMN props")
-        conn.execute("PRAGMA user_version = 1")
-    upgraded = MemoDatabase(path=path)
-    upgraded.init_db()
-    reconcile.reconcile_all(upgraded, runtime.get_entries_dir())
-    again = upgraded.get_memo_by_uid(row.uid)
-    assert again.props == _SONG
-    assert again.source == "local"
