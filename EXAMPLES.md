@@ -3,6 +3,13 @@
 A collection of concrete examples across different domains. For a quick start,
 see the [README](README.md).
 
+The pattern in every example is the same: a command you'd otherwise retype from
+shell history — or a value you'd lose the moment you close the terminal —
+becomes a **named, parameterizable, cross-machine** snippet. Recall it by
+shortcut or `fzf`, fill in variables at run time, and `koda push` it to every
+machine. Several examples below show the plain-shell way alongside the koda way
+so the difference is concrete.
+
 ## Contents
 
 - [Git](#git)
@@ -17,22 +24,31 @@ see the [README](README.md).
 
 ## Git
 
-**Shorten a verbose git log command**
+**Shorten a verbose git log command — and use it on every machine**
 
-Save a long git log command and run it with a short name.
+An alias (`alias glog='git log …'`) shortens a command, but only on the machine
+whose `.zshrc` you edited, and it can't take arguments. koda adds both:
+call-time parameters and one-command sync to every machine.
 
 ```bash
-koda a "git log --oneline --graph --decorate --all" -t git -s glog
-koda x glog
+# Save once; fill the time window at call time — trailing args become $1, $2, …
+# (no -V needed)
+koda a "git log --oneline --graph --decorate --all --since=\"\$1\"" -t git -s glog
+koda x glog "2 weeks ago"
+koda x glog "1 month ago"
+
+koda push        # machine A → publish your snippet library
+# koda pull      # machine B → `koda x glog` works at once, no .zshrc edit
 ```
 
 **Tag the current commit and push it**
 
-Save a one-liner that tags HEAD and pushes the tag in one step.
+Save a one-liner that tags HEAD and pushes the tag in one step. `\$(…)` is
+escaped so it runs at exec time; the version is passed as a positional arg.
 
 ```bash
 koda a "git tag \$1 \$(git rev-parse --short HEAD) && git push origin \$1" -t git -s tag-push
-koda x tag-push -V v1.2.3
+koda x tag-push v1.2.3
 ```
 
 ---
@@ -44,6 +60,12 @@ koda x tag-push -V v1.2.3
 Pipe `docker inspect` output into koda, then embed the saved value with `$(koda r)`.
 
 ```bash
+# Without koda: a shell variable works now, but it's gone when you close the
+# terminal — the next tab has to re-run docker inspect.
+IP=$(docker inspect app | jq -r '.[0].NetworkSettings.IPAddress')
+curl http://$IP:3000/healthz
+
+# With koda: the value persists across sessions and tabs.
 docker inspect app | jq -r '.[0].NetworkSettings.IPAddress' | koda a -t docker
 curl http://$(koda r):3000/healthz
 ```
@@ -75,6 +97,34 @@ koda a "kubectl logs deploy/\${svc} --tail=200 | grep ERROR" -t k8s -s k8s-error
 koda x k8s-errors -V svc=api
 ```
 
+**Pass service names at call time (no placeholder needed)**
+
+Save the bare command once. Trailing args are appended like a shell alias, or
+fill `$1`/`"$@"` if the body references them — no `-V` required. Use `--` before
+option-like args, and `-n` to preview the resolved command without running it.
+
+```bash
+koda a "docker compose up -d" -t docker -s dcu
+koda x dcu                  # → docker compose up -d
+koda x dcu llama-server     # → docker compose up -d llama-server
+koda x dcu -- --build       # -- guards option-like args
+koda x dcu -n llama-server  # preview only, nothing runs
+```
+
+**Chain saved commands into a group**
+
+A body made only of `@<ref>` lines runs each referenced entry in sequence
+(cycles are detected; nesting is capped at 10 levels).
+
+```bash
+koda a "docker compose down"    -t docker -s dcd
+koda a "docker compose logs -f" -t docker -s dcl
+
+printf '@dcd\n@dcu\n@dcl\n' | koda a -t docker -s restart
+koda x restart      # runs dcd, then dcu, then dcl, in order
+koda x restart -n   # preview each child command without running
+```
+
 ---
 
 ## Cloud
@@ -102,6 +152,10 @@ koda x ssm -V i-0abc1234567def890
 Pipe the ID from `aws ec2 run-instances` into koda, then pass it to follow-up commands.
 
 ```bash
+# Without koda: the ID lives in a shell variable — gone in the next shell.
+ID=$(aws ec2 run-instances ... | jq -r '.Instances[0].InstanceId')
+
+# With koda: saved by name, still there tomorrow in a fresh terminal.
 aws ec2 run-instances ... | jq -r '.Instances[0].InstanceId' | koda a -t aws -s new-instance
 koda x ssm -V $(koda r new-instance)
 ```
