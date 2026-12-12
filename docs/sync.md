@@ -17,7 +17,7 @@ files, which fills in missing machine keys (`uid`, `idx`, `created`,
 > **Deletions sync.** `koda remove` deletes the `.md`; `koda push` commits the
 > deletion and other machines drop the entry on their next `koda pull`.
 
-`push` commits **every change in the vault folder** (`git add -A`) — the entries, plus any other file you keep under `~/.local/share/koda` — runs `git pull --rebase` (when an upstream exists) so the branch stays linear, then pushes. `pull` rebases the latest commits in and reconciles the cache. Two directories are **git-ignored automatically** (koda adds them to `.gitignore` when you push): `.koda/`, the local cache and review state, and `.obsidian/`, Obsidian's per-machine settings. Neither ends up in the repo, so Obsidian settings and plugins do not sync.
+`push` commits **every change in the vault folder** (`git add -A`) — the entries, plus any other file you keep under `~/.local/share/koda` — runs `git pull --rebase` (when the remote has the branch) so the branch stays linear, then pushes. `pull` rebases the latest commits in and reconciles the cache. Two directories are **git-ignored automatically** (koda adds them to `.gitignore` when you push): `.koda/`, the local cache and review state, and `.obsidian/`, Obsidian's per-machine settings. Neither ends up in the repo, so Obsidian settings and plugins do not sync.
 
 Concurrent edits to the *same* entry surface as an **ordinary git file conflict** on that one `.md` — resolve it with your usual git workflow, then run any `koda` command to reconcile.
 
@@ -44,7 +44,7 @@ git -C ~/.local/share/koda remote add origin git@github.com:YOUR_USERNAME/koda-v
 koda push
 ```
 
-If the remote branch already has commits (for example a README created on GitHub), step 3 is rejected, and `koda pull` cannot bring them in yet because no upstream is set. Run `git -C ~/.local/share/koda pull --rebase origin <branch>` once, then `koda push`.
+If the remote branch already has commits (for example a README created on GitHub, or a vault pushed from another machine), `koda push` and `koda pull` track it and rebase onto it before pushing. If you add a remote to a vault that has never been pushed, `koda pull` checks out the remote branch.
 
 ## Push and pull
 
@@ -54,7 +54,7 @@ koda pull          # pull and reconcile
 koda pull --dry-run   # (or -n) list incoming file changes without applying them
 ```
 
-koda resolves the remote automatically: it uses the current branch's upstream when set, otherwise it runs `git push -u <remote> <branch>` on the first push to create one. `<remote>` is the first name `git remote` lists (alphabetical order), so with several remotes it is not necessarily `origin`.
+koda resolves the remote automatically: it uses the current branch's upstream when set. Otherwise it fetches and tracks `<remote>/<branch>` (same branch name) if the remote has it (`Tracking origin/main.`), or, on `koda push`, runs `git push -u <remote> <branch>` to create it. `koda pull` stops with an error listing the remote's branches when the remote has no branch of that name. Switch branches (for example `git -C ~/.local/share/koda branch -m master main`) or set one with `git branch -u`. `<remote>` is the first name `git remote` lists (alphabetical order), so with several remotes it is not necessarily `origin`.
 
 Each entry is its own file, so concurrent edits to *different* entries merge
 cleanly. If the **same** entry is edited on two machines before either pushes
