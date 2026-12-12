@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 import typer
@@ -154,7 +155,7 @@ def test_add_from_duplicate_shortcut_exits(db, no_tty):
 
 def test_add_from_interactive_prompts(db, monkeypatch):
     monkeypatch.setattr("sys.stdin", FakeStdin(tty=True))
-    answers = iter(["nope", "chore", "", "", "Bump deps"])  # bad choice, then empty subject
+    answers = iter(["nope", "chore", "", "", "Bump deps", ""])  # bad choice, empty subject
     asked = []
 
     def fake_input(prompt):
@@ -166,7 +167,7 @@ def test_add_from_interactive_prompts(db, monkeypatch):
     _add("commit")
     assert db.get_latest_entry().content.startswith("chore: Bump deps")
     assert asked[0].startswith("Type (feat/fix/")
-    assert len(asked) == 5
+    assert len(asked) == 6
 
 
 def test_vault_template_wins_over_builtin(db, no_tty):
@@ -231,9 +232,32 @@ def test_exec_refuses_template(db, capsys):
     assert "is a template" in capsys.readouterr().err
 
 
-def test_add_from_aborts_when_required_editor_field_left_empty(db, monkeypatch, capsys):
+def _feed(monkeypatch, answers):
     monkeypatch.setattr("sys.stdin", FakeStdin(tty=True))
-    monkeypatch.setattr("builtins.input", lambda prompt: "groceries")
+    it = iter(answers)
+    monkeypatch.setattr("builtins.input", lambda prompt: next(it))
+
+
+def test_add_from_reads_checklist_inline(db, monkeypatch):
+    _feed(monkeypatch, ["groceries", "", "milk", "eggs", ""])  # empty items asks again
+    monkeypatch.setattr(memo, "launch_editor", lambda path: pytest.fail("editor opened"))
+    _add("todo")
+    assert db.get_latest_entry().content == "- [ ] milk\n- [ ] eggs"
+
+
+def test_add_from_editor_command_opens_editor(db, monkeypatch):
+    _feed(monkeypatch, ["groceries", ":e"])
+
+    def fake_editor(path):
+        Path(path).write_text("milk\n")
+
+    monkeypatch.setattr(memo, "launch_editor", fake_editor)
+    _add("todo")
+    assert db.get_latest_entry().content == "- [ ] milk"
+
+
+def test_add_from_aborts_when_required_editor_field_left_empty(db, monkeypatch, capsys):
+    _feed(monkeypatch, ["groceries", ":e"])
     opened = []
     monkeypatch.setattr(memo, "launch_editor", lambda path: opened.append(path))
     with pytest.raises(typer.Exit):
