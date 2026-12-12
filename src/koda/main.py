@@ -59,6 +59,16 @@ class KodaGroup(TyperGroup):
                     return target_name, target_cmd, list(args)
         return super().resolve_command(ctx, args)
 
+    def shell_complete(self, ctx, incomplete):
+        items = super().shell_complete(ctx, incomplete)
+        if incomplete.startswith("-"):
+            return items
+        from click.shell_completion import CompletionItem
+
+        from .completion import complete_ref
+
+        return items + [CompletionItem(v, help=h or None) for v, h in complete_ref(incomplete)]
+
 
 app = typer.Typer(
     help=(

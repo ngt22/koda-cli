@@ -406,6 +406,12 @@ koda --install-completion    # install tab completion for the current shell
 koda --show-completion       # print the completion script instead
 ```
 
+Completion offers shortcuts (with their title) for `koda <TAB>` and for the
+ref argument of `show`, `raw`, `exec`, `edit`, `copy`, `list` and `remove`;
+existing tags for `-t`/`--tag`, `-T`/`--untag`/`--exclude-tag` (after a comma,
+the next tag); and the types in use for `koda list --type`. Restart the shell
+after installing.
+
 What self-update does for each install method is described in the [README](../README.md#update).
 
 ## Shortcuts, tags and variables

@@ -16,6 +16,7 @@ from ..cmd_helpers.interactive import (
     pick_with_fzf_multi,
     resolve_pick_action,
 )
+from ..completion import complete_ref, complete_tag
 from ..config import ConfigManager, ValidationError
 from ..main import SORT_HELP, VAR_HELP, app
 from ..models import MemoRow
@@ -178,7 +179,9 @@ def _run_pick_action(action: str, ref: str) -> None:
 )
 def exec_memo(
     ref: str | None = typer.Argument(
-        None, help="Entry index or shortcut to execute (default: latest)."
+        None,
+        help="Entry index or shortcut to execute (default: latest).",
+        autocompletion=complete_ref,
     ),
     extra: list[str] | None = typer.Argument(
         None,
@@ -268,9 +271,15 @@ def pick(
     query: str | None = typer.Option(
         None, "--query", "-q", help="Substring match on memo body or title."
     ),
-    tag: str | None = typer.Option(None, "--tag", "-t", help="Substring match on tags."),
+    tag: str | None = typer.Option(
+        None, "--tag", "-t", help="Substring match on tags.", autocompletion=complete_tag
+    ),
     exclude_tag: str | None = typer.Option(
-        None, "--exclude-tag", "-T", help="Exclude entries whose tags include this substring."
+        None,
+        "--exclude-tag",
+        "-T",
+        help="Exclude entries whose tags include this substring.",
+        autocompletion=complete_tag,
     ),
     shortcuts_only: bool = typer.Option(
         False, "--shortcuts", "-S", help="Show only entries that have a shortcut."

@@ -13,6 +13,7 @@ from rich.text import Text
 from ..cli_utils import ExitCode, confirm, entries, exit_error, plural
 from ..cmd_helpers.display import first_line, print_memo
 from ..cmd_helpers.parsing import parse_indices, parse_tag_args
+from ..completion import complete_ref, complete_tag, complete_type
 from ..config import COLUMN_DEFS, DISPLAY_MODES, VALID_LIST_COLUMNS
 from ..constants import TAG_SEPARATOR
 from ..main import RESERVED_SHORTCUTS, SORT_HELP, VAR_HELP, app
@@ -148,7 +149,11 @@ def add(
         None, help="Text to save (optional if using stdin or $EDITOR)."
     ),
     tag: list[str] | None = typer.Option(
-        None, "--tag", "-t", help="Comma-separated tag(s); repeat -t for more."
+        None,
+        "--tag",
+        "-t",
+        help="Comma-separated tag(s); repeat -t for more.",
+        autocompletion=complete_tag,
     ),
     shortcut: str | None = typer.Option(
         None, "--shortcut", "-s", help="Short alias for this entry (e.g. 'deploy')."
@@ -185,10 +190,16 @@ def add(
 @app.command(name="remove", rich_help_panel="Core")
 def rm(
     indices: list[str] | None = typer.Argument(
-        None, help="Entry indices, ranges (e.g. 1 3 5-8), or a single shortcut. Default: latest."
+        None,
+        help="Entry indices, ranges (e.g. 1 3 5-8), or a single shortcut. Default: latest.",
+        autocompletion=complete_ref,
     ),
     tag: str | None = typer.Option(
-        None, "--tag", "-t", help="Delete entries whose tags match this substring."
+        None,
+        "--tag",
+        "-t",
+        help="Delete entries whose tags match this substring.",
+        autocompletion=complete_tag,
     ),
     query: str | None = typer.Option(
         None, "--query", "-q", help="Substring match on memo body or title."
@@ -257,7 +268,7 @@ def rm(
 @app.command(name="copy", rich_help_panel="Core")
 def copy(
     ref: str | None = typer.Argument(
-        None, help="Source entry index or shortcut (default: latest)."
+        None, help="Source entry index or shortcut (default: latest).", autocompletion=complete_ref
     ),
 ):
     """Duplicate an entry to a new row (same body and tags, no shortcut). Alias: `koda c`."""
@@ -277,7 +288,7 @@ def copy(
 @app.command(rich_help_panel="Core")
 def edit(
     ref: str | None = typer.Argument(
-        None, help="Entry index or shortcut to edit (default: latest)."
+        None, help="Entry index or shortcut to edit (default: latest).", autocompletion=complete_ref
     ),
     quiet: bool = typer.Option(False, "--quiet", help="Suppress the success message."),
 ):
@@ -517,22 +528,29 @@ def list_memos(
     ref: str | None = typer.Argument(
         None,
         help="If given, show that single entry (index or shortcut) instead of the table.",
+        autocompletion=complete_ref,
     ),
     query: str | None = typer.Option(
         None, "--query", "-q", help="Substring match on memo body or title."
     ),
-    tag: str | None = typer.Option(None, "--tag", "-t", help="Substring match on tags."),
+    tag: str | None = typer.Option(
+        None, "--tag", "-t", help="Substring match on tags.", autocompletion=complete_tag
+    ),
     exclude_tag: str | None = typer.Option(
         None,
         "--exclude-tag",
         "-T",
         help="Exclude entries whose tags include this substring.",
+        autocompletion=complete_tag,
     ),
     shortcuts_only: bool = typer.Option(
         False, "--shortcuts", "-S", help="Show only entries that have a shortcut."
     ),
     entry_type: str | None = typer.Option(
-        None, "--type", help="Exact match on the frontmatter `type` (e.g. list, template, song)."
+        None,
+        "--type",
+        help="Exact match on the frontmatter `type` (e.g. list, template, song).",
+        autocompletion=complete_type,
     ),
     lists_only: bool = typer.Option(False, "--lists", help="Same as --type list."),
     templates_only: bool = typer.Option(False, "--templates", help="Same as --type template."),
@@ -620,7 +638,9 @@ def list_memos(
 
 @app.command(rich_help_panel="Core")
 def show(
-    ref: str | None = typer.Argument(None, help="Entry index or shortcut (default: latest)."),
+    ref: str | None = typer.Argument(
+        None, help="Entry index or shortcut (default: latest).", autocompletion=complete_ref
+    ),
     json_output: bool = typer.Option(
         False, "--json", help="Output the entry as a single JSON object."
     ),
@@ -648,6 +668,7 @@ def raw(
             "Entry index(es) or shortcut(s) (default: latest). "
             "Body only, for pipes and shell substitution."
         ),
+        autocompletion=complete_ref,
     ),
     vars: list[str] | None = typer.Option(
         None,
@@ -669,8 +690,12 @@ def raw(
 @app.command(rich_help_panel="Core")
 def tag(
     indices: list[str] = typer.Argument(..., help="Entry indices or ranges (e.g. 1 3 5-8)."),
-    tags: list[str] | None = typer.Option(None, "--tag", "-t", help="Tag(s) to add."),
-    untag: list[str] | None = typer.Option(None, "--untag", "-T", help="Tag(s) to remove."),
+    tags: list[str] | None = typer.Option(
+        None, "--tag", "-t", help="Tag(s) to add.", autocompletion=complete_tag
+    ),
+    untag: list[str] | None = typer.Option(
+        None, "--untag", "-T", help="Tag(s) to remove.", autocompletion=complete_tag
+    ),
     dry_run: bool = typer.Option(
         False, "--dry-run", "-n", help="Show what would change without modifying the database."
     ),

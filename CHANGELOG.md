@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `koda list --type <type>` filters by the frontmatter `type` (exact match),
   with `--lists` and `--templates` as shorthands for `--type list` and
   `--type template`. Works with `--json` too.
+- Tab completion (`koda --install-completion`) now suggests shortcuts with
+  their title, tags for `-t`/`-T`, and types for `koda list --type`, read
+  from your vault.
 
 ### Changed
 - The cache schema is now version 2 (a `props` column). An existing cache is
