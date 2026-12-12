@@ -198,8 +198,9 @@ def _parse_template_vars(tpl: Template, vars: list[str] | None) -> dict[str, str
 
 def _ask_field(fld: Field) -> str:
     """Prompt on the terminal; multiline/checklist answers open $EDITOR."""
+    editor = fld.kind in ("multiline", "checklist")
     while True:
-        if fld.kind in ("multiline", "checklist"):
+        if editor:
             console.print(f"[bold]{fld.ask}[/bold] [dim](opening $EDITOR)[/dim]")
             with tempfile.NamedTemporaryFile(suffix=".md", mode="w", delete=False) as tf:
                 tf.write(fld.default or "")
@@ -212,7 +213,11 @@ def _ask_field(fld: Field) -> str:
         else:
             hint = f" ({'/'.join(fld.choices)})" if fld.choices else ""
             default = f" [{fld.default}]" if fld.default else ""
-            raw = input(f"{fld.ask}{hint}{default}: ")
+            try:
+                raw = input(f"{fld.ask}{hint}{default}: ")
+            except (EOFError, KeyboardInterrupt):
+                console.print()
+                exit_error("Aborted.")
             if not raw.strip() and fld.default:
                 raw = fld.default
         try:
@@ -221,7 +226,9 @@ def _ask_field(fld: Field) -> str:
             console.print(f"[yellow]{e}[/yellow]")
             continue
         if fld.required and not value:
-            console.print(f"[yellow]{fld.key} is required.[/yellow]")
+            if editor:
+                exit_error(f"Aborted: {fld.key} is required and was left empty.")
+            console.print(f"[yellow]{fld.key} is required (Ctrl-C to abort).[/yellow]")
             continue
         return value
 

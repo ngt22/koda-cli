@@ -76,7 +76,7 @@ koda e ssh-host                            # copy a built-in into the vault and 
 | `daily`, `meeting`, `journal`, `workout`, `travel` | A daily report, meeting notes, a journal entry, an exercise or practice log, a trip plan |
 | `recipe`, `song`, `movie`, `book` | Records whose metadata (artist, rating, ...) goes into the frontmatter |
 
-- **Answers.** On a terminal koda asks each field in turn; multi-line fields open `$EDITOR`, and a field shown with `[value]` takes that default on Enter. Without a terminal it asks nothing: every required field must come from `-V KEY=VALUE`, or koda exits with status 1 and names the missing ones. `-V` here takes `KEY=VALUE` only.
+- **Answers.** On a terminal koda asks each field in turn; multi-line fields open `$EDITOR`, and a field shown with `[value]` takes that default on Enter. Saving a required multi-line field empty cancels the add; a required one-line field asks again until answered or Ctrl-C. Without a terminal it asks nothing: every required field must come from `-V KEY=VALUE`, or koda exits with status 1 and names the missing ones. `-V` here takes `KEY=VALUE` only.
 - **The new entry** is an ordinary entry: the template sets its title, shortcut, tags, `type` and frontmatter properties, and `-t`, `-s`, `--title` and `--description` override them. It is trusted (`source=local`) like any `koda add`.
 - **Your own templates** are entries with `type: template`; one whose shortcut matches a built-in's name is used instead of the built-in. The format is in [Storage](storage.md#templates). `koda x` refuses to run a template.
 - Write the result to a file with `koda r`, e.g. `koda r ssh-pi2 > ~/.ssh/config.d/pi2` together with `Include ~/.ssh/config.d/*` in `~/.ssh/config`.

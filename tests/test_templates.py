@@ -229,3 +229,27 @@ def test_exec_refuses_template(db, capsys):
     with pytest.raises(typer.Exit):
         exec_cmd.exec_memo(ref="tpl", extra=None, vars=None, force=False, dry_run=False)
     assert "is a template" in capsys.readouterr().err
+
+
+def test_add_from_aborts_when_required_editor_field_left_empty(db, monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", FakeStdin(tty=True))
+    monkeypatch.setattr("builtins.input", lambda prompt: "groceries")
+    opened = []
+    monkeypatch.setattr(memo, "launch_editor", lambda path: opened.append(path))
+    with pytest.raises(typer.Exit):
+        _add("todo")
+    assert len(opened) == 1
+    assert "items is required" in capsys.readouterr().err
+    assert db.get_latest_entry() is None
+
+
+def test_add_from_ctrl_c_on_prompt_aborts(db, monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", FakeStdin(tty=True))
+
+    def interrupt(prompt):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("builtins.input", interrupt)
+    with pytest.raises(typer.Exit):
+        _add("commit")
+    assert "Aborted" in capsys.readouterr().err
