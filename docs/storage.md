@@ -1,6 +1,6 @@
 # Storage: Markdown files and the vault
 
-The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). If `~/.koda-cli`, the default before 0.6.1, already exists, koda keeps using it; to switch, move it (`mv ~/.koda-cli ~/.local/share/koda`) or set `vault.path`. The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
+The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). If `~/.koda-cli`, the default before 0.7.0, already exists, koda keeps using it; to switch, move it (`mv ~/.koda-cli ~/.local/share/koda`) or set `vault.path`. The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
 
 | Path | Contents |
 |---|---|
