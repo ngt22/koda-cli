@@ -49,6 +49,7 @@ Next: `koda p -x` picks an entry with fzf and runs it, `koda e ll` opens the ent
 | You want to | How |
 |---|---|
 | Save text from an argument, a pipe, a heredoc or `$EDITOR` | [`add`](docs/commands.md#add) |
+| Fill in a template (an SSH host, a song, a daily report…) one question at a time | [`add --from`](docs/commands.md#templates---from) with 18 built-in templates |
 | Find it again by index, shortcut, tag, substring or fuzzy search | [`list`](docs/commands.md#list), [`show`](docs/commands.md#show), [`pick`](docs/commands.md#pick--interactive-launcher-fzf) (fzf) |
 | Run an entry as a shell command, filling `${KEY}` / `$1` at call time | [`exec`](docs/commands.md#execute-exec--run-a-saved-command) with [`-V`](docs/commands.md#variable-substitution--v----var) |
 | Drop a stored value into another command | [`raw`](docs/commands.md#raw--body-only-output) prints the body only: `curl http://$(koda r web-ip):8080/healthz` |

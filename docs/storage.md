@@ -53,6 +53,48 @@ kubectl rollout restart deployment/${svc} -n production
 - **The entry starts unreviewed** (`source=remote`), like any file koda did not write itself: `koda x` asks before running it until you review it with `koda edit`.
 - **Shortcuts are not checked here.** `koda add -s` rejects a reserved or duplicate shortcut, but a `shortcut:` typed into a file is taken as is. If another entry already uses it, one of the two silently loses it.
 
+## Templates
+
+A template is an entry with `type: template`. `fields` lists what `koda add --from` asks, `output` sets the new entry's frontmatter, and the body is the text to fill in:
+
+```markdown
+---
+title: SSH host
+shortcut: ssh-host
+type: template
+fields:
+- {key: host, ask: "Host alias", required: true}
+- {key: port, ask: "Port", default: "22"}
+- {key: jump, ask: "ProxyJump (blank for none)"}
+output:
+  title: "ssh ${host}"
+  shortcut: "ssh-${host}"
+  tags: [ssh]
+---
+Host ${host}
+    Port ${port}
+    ProxyJump ${jump}
+```
+
+| Field key | Meaning |
+|---|---|
+| `key` | Name used as `${key}` (letters, digits, `_`). Required |
+| `ask` | The question; defaults to `key` |
+| `default` | Value taken on Enter, or when there is no terminal. Plain text: nothing is executed |
+| `required` | `true` refuses an empty answer |
+| `kind` | `text` (default), `multiline` (opens `$EDITOR`), `checklist` (each line becomes `- [ ] line`), `date` (`today` becomes the date), `choice` (one of `choices: [...]`) |
+
+| Output key | Meaning |
+|---|---|
+| `title`, `shortcut`, `description` | Text with `${key}` placeholders |
+| `tags` | List of tags, placeholders allowed |
+| `type` | The new entry's `type` (e.g. `song`, `list`) |
+| `props` | Field keys whose answers are also stored as frontmatter properties (empty answers are skipped) |
+
+- Only declared keys are replaced, plus `${_date}` (today, `YYYY-MM-DD`) and `${_now}` (date and time). Any other `${VAR}` stays as written, ready for `koda x -V VAR=...`.
+- A line whose placeholders are all empty answers is dropped, so an unset optional field does not leave `ProxyJump ` behind.
+- The built-in templates are the files in `koda/builtin_templates/` of the installed package; `koda edit <name>` copies one into the vault so you can change it.
+
 ## Obsidian and external editing
 
 The vault at `~/.local/share/koda` is an ordinary folder of Markdown files, so any editor works — but it pairs especially well with **Obsidian**: point an Obsidian vault at `~/.local/share/koda` and browse, search, and edit entries as notes. The `.koda/` cache directory is hidden, so it stays out of your way.
