@@ -1,6 +1,7 @@
 """Tests for ConfigManager.coerce and ConfigManager.validate."""
 
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -246,3 +247,46 @@ class TestExecConfirmRemote:
         assert "confirm_remote" in EXAMPLE_TEMPLATE
         # The security caveat is spelled out for users about to flip it.
         assert "DISABLES" in EXAMPLE_TEMPLATE
+
+
+class TestDefaultVaultDir:
+    @pytest.fixture
+    def home(self, tmp_path, monkeypatch):
+        import koda.config as config
+
+        monkeypatch.setattr(config, "PRE_XDG_VAULT_DIR", tmp_path / ".koda-cli")
+        monkeypatch.setattr(config.Path, "home", staticmethod(lambda: tmp_path))
+        monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+        return tmp_path
+
+    def test_xdg_default(self, home):
+        from koda.config import default_vault_dir
+
+        assert default_vault_dir() == home / ".local" / "share" / "koda"
+
+    def test_xdg_data_home_env(self, home, monkeypatch):
+        from koda.config import default_vault_dir
+
+        monkeypatch.setenv("XDG_DATA_HOME", str(home / "data"))
+        assert default_vault_dir() == home / "data" / "koda"
+
+    def test_relative_xdg_data_home_ignored(self, home, monkeypatch):
+        from koda.config import default_vault_dir
+
+        monkeypatch.setenv("XDG_DATA_HOME", "rel/data")
+        assert default_vault_dir() == home / ".local" / "share" / "koda"
+
+    def test_existing_pre_xdg_vault_kept(self, home):
+        from koda.config import default_vault_dir
+
+        (home / ".koda-cli").mkdir()
+        assert default_vault_dir() == home / ".koda-cli"
+
+    def test_default_allowed_outside_home(self, tmp_path, monkeypatch):
+        import koda.config as config
+
+        monkeypatch.delenv("KODA_VAULT_PATH_OVERRIDE", raising=False)
+        monkeypatch.delenv("KODA_DB_PATH_OVERRIDE", raising=False)
+        monkeypatch.setattr(config, "DEFAULT_VAULT_DIR", Path("/srv/data/koda"))
+        assert config.vault_path_allowed("/srv/data/koda")
+        assert not config.vault_path_allowed("/srv/data/other")

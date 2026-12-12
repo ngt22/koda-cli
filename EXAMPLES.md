@@ -266,10 +266,10 @@ koda r pybase >> Dockerfile
 
 ## Cross-machine
 
-The vault (`~/.koda-cli`) is itself a git repository, so `koda push` commits and
+The vault (`~/.local/share/koda`) is itself a git repository, so `koda push` commits and
 pushes the vault and `koda pull` pulls and reconciles it. The examples below
 assume the one-time setup in [Git sync](docs/sync.md#setup) is done
-(`koda push`, then `git -C ~/.koda-cli remote add origin <url>`, then
+(`koda push`, then `git -C ~/.local/share/koda remote add origin <url>`, then
 `koda push` again).
 
 **Share your public SSH key across machines**

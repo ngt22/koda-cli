@@ -16,7 +16,7 @@ columns = ["idx", "sc", "tags", "content"]   # idx is required; available: idx, 
 display = "title" # content column mode: title | body | full | both
 
 [vault]
-path = "~/.koda-cli"   # directory holding entries/*.md and the .koda/ cache; open this in Obsidian
+path = "~/.local/share/koda"   # $XDG_DATA_HOME/koda; ~/.koda-cli if that exists. Holds entries/*.md and the .koda/ cache; open this in Obsidian
 
 [exec]
 shell = "sh"      # shell used by exec — restricted to: sh, bash, zsh, fish
@@ -27,7 +27,7 @@ Priority order: **CLI flags > environment variables > config file > built-in def
 
 With `defaults.cmd = "exec"`, `koda <ref> [args…]` runs the entry like `koda x <ref> [args…]` (`-n`, `-V`, `-f` and `--` work the same, and unreviewed remote entries still prompt). Bare `koda` never executes: it prints the latest entry's body as with `raw`. A ref that matches no entry is an error, so a mistyped subcommand such as `koda lsit` runs nothing — unless it happens to match a shortcut. `koda pick` without an action flag executes the selection.
 
-> **Security**: the file name of `exec.shell` must be one of `sh`, `bash`, `zsh`, `fish`, and it must resolve to an installed executable. This catches typos and arbitrary binary names; a full path to a different binary with one of those names still passes. `vault.path` must resolve to a directory under `$HOME` and outside `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config`, `~/.kube`, `~/.docker`, `~/.gcloud` and `~/.azure` (`KODA_VAULT_PATH_OVERRIDE=1` switches that check off, for CI/tests). `koda config set`/`unset` write `config.toml` as `0600` in a `0700` directory; a file first created by `koda config edit` keeps your umask's default. Setting `exec.confirm_remote = false` removes the confirmation before unreviewed entries run — read [Remote trust boundary](sync.md#remote-trust-boundary) first. The full picture is in [Security model](security.md).
+> **Security**: the file name of `exec.shell` must be one of `sh`, `bash`, `zsh`, `fish`, and it must resolve to an installed executable. This catches typos and arbitrary binary names; a full path to a different binary with one of those names still passes. `vault.path` must be the default vault or resolve to a directory under `$HOME` and outside `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config`, `~/.kube`, `~/.docker`, `~/.gcloud` and `~/.azure` (`KODA_VAULT_PATH_OVERRIDE=1` switches that check off, for CI/tests). `koda config set`/`unset` write `config.toml` as `0600` in a `0700` directory; a file first created by `koda config edit` keeps your umask's default. Setting `exec.confirm_remote = false` removes the confirmation before unreviewed entries run — read [Remote trust boundary](sync.md#remote-trust-boundary) first. The full picture is in [Security model](security.md).
 
 ## Environment variables
 

@@ -7,10 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-12
+
 ### Added
 - `defaults.cmd = "exec"`: `koda <ref> [args…]` runs the entry like `koda x`,
   and `koda pick` without an action flag executes the selection. Bare `koda`
   still only prints the latest body.
+
+### Changed
+- The default vault follows the XDG Base Directory spec:
+  `$XDG_DATA_HOME/koda` (`~/.local/share/koda` when unset) instead of
+  `~/.koda-cli`, so koda no longer adds a dot-directory to `$HOME`. An existing
+  `~/.koda-cli` keeps being used; move it or set `vault.path` to switch.
+  `vault.path` / `KODA_VAULT_PATH` still override the default.
+- The default vault is accepted even when `XDG_DATA_HOME` points outside
+  `$HOME`.
+- When the vault is the folder holding the legacy `koda.db`, `koda push` adds
+  `/koda.db` to `.gitignore` so the old database is never synced.
 
 ## [0.6.0] - 2026-12-03
 
@@ -237,6 +250,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`move` / `swap` / `shift` / `compact`), shortcuts, tags, variable
   substitution, and a `config` subcommand.
 
-[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/ngt22/koda-cli/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ngt22/koda-cli/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/ngt22/koda-cli/releases/tag/v0.4.0

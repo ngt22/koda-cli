@@ -1,6 +1,6 @@
 # Git sync
 
-The vault (`~/.koda-cli`) is **itself a git repository**, and the `entries/*.md` files are the synced artifact — so sync is just plain `git` on files, readable and editable straight from GitHub. There is no bespoke merge format:
+The vault (`~/.local/share/koda`) is **itself a git repository**, and the `entries/*.md` files are the synced artifact — so sync is just plain `git` on files, readable and editable straight from GitHub. There is no bespoke merge format:
 
 ```bash
 koda push       # commit every change in the vault, then push to the remote
@@ -17,7 +17,7 @@ files, which fills in missing machine keys (`uid`, `idx`, `created`,
 > **Deletions sync.** `koda remove` deletes the `.md`; `koda push` commits the
 > deletion and other machines drop the entry on their next `koda pull`.
 
-`push` commits **every change in the vault folder** (`git add -A`) — the entries, plus any other file you keep under `~/.koda-cli` — runs `git pull --rebase` (when an upstream exists) so the branch stays linear, then pushes. `pull` rebases the latest commits in and reconciles the cache. Two directories are **git-ignored automatically** (koda adds them to `.gitignore` when you push): `.koda/`, the local cache and review state, and `.obsidian/`, Obsidian's per-machine settings. Neither ends up in the repo, so Obsidian settings and plugins do not sync.
+`push` commits **every change in the vault folder** (`git add -A`) — the entries, plus any other file you keep under `~/.local/share/koda` — runs `git pull --rebase` (when an upstream exists) so the branch stays linear, then pushes. `pull` rebases the latest commits in and reconciles the cache. Two directories are **git-ignored automatically** (koda adds them to `.gitignore` when you push): `.koda/`, the local cache and review state, and `.obsidian/`, Obsidian's per-machine settings. Neither ends up in the repo, so Obsidian settings and plugins do not sync.
 
 Concurrent edits to the *same* entry surface as an **ordinary git file conflict** on that one `.md` — resolve it with your usual git workflow, then run any `koda` command to reconcile.
 
@@ -38,13 +38,13 @@ koda push
 
 # 2. Create an EMPTY private repo on GitHub (no README, .gitignore or license),
 #    then add it as the remote:
-git -C ~/.koda-cli remote add origin git@github.com:YOUR_USERNAME/koda-vault.git
+git -C ~/.local/share/koda remote add origin git@github.com:YOUR_USERNAME/koda-vault.git
 
 # 3. Push again — koda sets the upstream on this first push to the remote:
 koda push
 ```
 
-If the remote branch already has commits (for example a README created on GitHub), step 3 is rejected, and `koda pull` cannot bring them in yet because no upstream is set. Run `git -C ~/.koda-cli pull --rebase origin <branch>` once, then `koda push`.
+If the remote branch already has commits (for example a README created on GitHub), step 3 is rejected, and `koda pull` cannot bring them in yet because no upstream is set. Run `git -C ~/.local/share/koda pull --rebase origin <branch>` once, then `koda push`.
 
 ## Push and pull
 
@@ -68,14 +68,14 @@ during a stopped rebase commits the file with the conflict markers still in it.
 If a stashed edit conflicts with what was pulled, koda still prints
 `Pull complete.`, but that file is left with conflict markers
 (`<<<<<<< Updated upstream`) and your edit stays in `git stash`. Fix the file
-by hand, `koda push`, then `git -C ~/.koda-cli stash drop`.
+by hand, `koda push`, then `git -C ~/.local/share/koda stash drop`.
 
 ## Remote trust boundary
 
 The sync remote is **outside your trust boundary**. Anyone who can write to it (a compromised account, a shared repo, a malicious collaborator) can change the body of any synced entry — including one bound to a shortcut you `exec`. koda contains this with the same trust model it uses for any external edit:
 
 - **Entries added or changed by a `pull` are detected as external edits and marked `source=remote`.** `koda exec`/`koda x` **prompts for confirmation before running a `source=remote` entry** (and refuses outright when there is no terminal to prompt on), so a silently rewritten `deploy` entry cannot execute unattended. The recommended way to trust an entry is to **review it with `koda edit <ref>`**, which clears the flag back to `local` until the body is changed outside koda again. `koda x -f/--force` runs it once without prompting — prefer `edit` over habitually reaching for `-f`, since an `-f` baked into an alias or script silently disables the check. A [group entry](commands.md#execute-exec--run-a-saved-command) gates the same way: if the group or any expanded child is `source=remote`, `koda x` prompts once before running the whole group.
-- **Preview before you merge.** `koda pull --dry-run` fetches and lists the incoming file changes (a `git diff --stat`: file names and line counts) *without* applying them. To read the changed text itself, follow it with `git -C ~/.koda-cli diff HEAD '@{u}'`.
+- **Preview before you merge.** `koda pull --dry-run` fetches and lists the incoming file changes (a `git diff --stat`: file names and line counts) *without* applying them. To read the changed text itself, follow it with `git -C ~/.local/share/koda diff HEAD '@{u}'`.
 - **Trust state is local-only.** The `source` flag lives in the cache and is **never written into the `.md` files**, so a remote cannot label its own entries `local` to dodge the prompt.
 - **What the check does not cover.** It compares the entry *body* and gates `koda x` only. `koda raw` prints a changed body without asking, so a `$(koda r <ref>)` inside another command is not protected. A remote can also move a shortcut or index from one entry to another without touching either body; if both entries are already trusted, `koda x <shortcut>` then runs the other entry with no prompt. Preview pulls from any remote you do not fully control.
 
@@ -95,11 +95,12 @@ koda x deploy -f        # run once without prompting (does NOT clear the flag)
 
 ## Setting up a second machine
 
-The vault is a git repo, so clone it to the default vault path and koda picks it up. Clone **before running any koda command** on the new machine: koda creates `~/.koda-cli` on first run, and `git clone` refuses a directory that already exists and is not empty (move it away first if it does).
+The vault is a git repo, so clone it to the default vault path and koda picks it up. Clone **before running any koda command** on the new machine: koda creates `~/.local/share/koda` (`$XDG_DATA_HOME/koda`) on first run, and `git clone` refuses a directory that already exists and is not empty (move it away first if it does).
 
 ```bash
-# On the new machine: clone the vault repo to ~/.koda-cli
-git clone git@github.com:YOUR_USERNAME/koda-vault.git ~/.koda-cli
+# On the new machine: clone the vault repo to ~/.local/share/koda
+# (or to the path in vault.path, if you set one)
+git clone git@github.com:YOUR_USERNAME/koda-vault.git ~/.local/share/koda
 
 # Build the cache from the .md files (or just run any koda command)
 koda reindex

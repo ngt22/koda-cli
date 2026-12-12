@@ -17,9 +17,23 @@ else:  # Python 3.10 has no stdlib tomllib; fall back to the tomli backport.
 from .cli_utils import stderr_console
 from .models import VALID_SORT_COLUMNS
 
-DEFAULT_VAULT_DIR = Path.home() / ".koda-cli"
+# Pre-0.6.1 default vault; still used when it exists.
+PRE_XDG_VAULT_DIR = Path.home() / ".koda-cli"
 
-# Pre-Markdown SQLite store; read only by `koda migrate`.
+
+def xdg_data_home() -> Path:
+    """$XDG_DATA_HOME if absolute, else ~/.local/share (per the XDG spec)."""
+    env = os.getenv("XDG_DATA_HOME", "")
+    return Path(env) if env and Path(env).is_absolute() else Path.home() / ".local" / "share"
+
+
+def default_vault_dir() -> Path:
+    return PRE_XDG_VAULT_DIR if PRE_XDG_VAULT_DIR.is_dir() else xdg_data_home() / "koda"
+
+
+DEFAULT_VAULT_DIR = default_vault_dir()
+
+# Pre-Markdown SQLite store; read only by `koda migrate`. May sit inside the default vault.
 LEGACY_DB_PATH = Path.home() / ".local" / "share" / "koda" / "koda.db"
 
 DEFAULT_CONFIG_DIR = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config")) / "koda"
@@ -83,7 +97,7 @@ _HOME_DENYLIST = (
 
 
 def vault_path_allowed(v: Any) -> bool:
-    """Under $HOME and outside sensitive dot-dirs, unless the override env var is set."""
+    """Default vault, or under $HOME outside sensitive dot-dirs; the override env skips checks."""
     if any(os.getenv(name) for name in PATH_OVERRIDE_ENVS):
         return True
     if not isinstance(v, str) or not v.strip():
@@ -92,6 +106,8 @@ def vault_path_allowed(v: Any) -> bool:
         resolved = Path(v).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
+    if resolved == DEFAULT_VAULT_DIR.resolve():
+        return True
     home = Path.home().resolve()
     try:
         rel = resolved.relative_to(home)

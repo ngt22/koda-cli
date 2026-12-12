@@ -43,7 +43,7 @@ uid=$(koda add "kubectl get pods -A" -t k8s --quiet --print-uid)   # save, keep 
 # Later: find the entry again by its uid
 idx=$(koda list --json | jq -r --arg u "$uid" '.[] | select(.uid == $u) | .idx')
 koda raw "$idx"                                    # commands take the index
-grep -l "^uid: $uid$" ~/.koda-cli/entries/*.md     # the entry's file
+grep -l "^uid: $uid$" ~/.local/share/koda/entries/*.md     # the entry's file
 ```
 
 `--print-uid` and `--print-idx` print the new entry's uid and index to stdout, the uid first when both are given, one per line. Pass `--quiet` with them: without it the `Saved …` line follows on stdout too.

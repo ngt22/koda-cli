@@ -423,3 +423,14 @@ def test_diff_shows_push_pull_sections_with_hints(tmp_path, bare_remote, monkeyp
     assert "koda push" in out and "koda pull" in out
     # diff is read-only: the remote's entry2 was NOT materialized in B's worktree.
     assert not list((machine_b / "entries").glob("two*.md"))
+
+
+def test_ensure_repo_ignores_legacy_db_in_shared_dir(tmp_path, monkeypatch):
+    shared = tmp_path / "share" / "koda"
+    monkeypatch.setattr(git, "LEGACY_DB_PATH", shared / "koda.db")
+    git._ensure_repo(shared)
+    assert "/koda.db" in (shared / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+    other = tmp_path / "vault"
+    git._ensure_repo(other)
+    assert "/koda.db" not in (other / ".gitignore").read_text(encoding="utf-8")
