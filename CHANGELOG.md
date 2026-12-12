@@ -27,7 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `koda exec` refuses to run a `type: template` entry.
 - The cache schema is now version 2 (a `props` column). An existing cache is
-  upgraded in place on the next command, keeping each entry's review state.
+  rebuilt on the next command, so every entry comes back unreviewed
+  (`source=remote`) once; review with `koda edit` before `koda x` runs it.
+
+### Removed
+- Backward-compatibility code: `koda migrate` (legacy SQLite `koda.db`
+  import), the `/koda.db` line `koda push` added to `.gitignore`, and the
+  `~/.koda-cli` vault fallback. Move an old `~/.koda-cli` to
+  `~/.local/share/koda` or set `vault.path`.
 
 ## [0.7.0] - 2026-12-12
 

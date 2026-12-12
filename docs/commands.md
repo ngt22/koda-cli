@@ -6,7 +6,7 @@ This page shows each command by example; `koda <command> -h` lists every option.
 
 ## Commands
 
-`push`, `pull` and `diff` are described in [Git sync](sync.md), and `migrate` and `reindex` in [Storage](storage.md#store-management-migrate-reindex).
+`push`, `pull` and `diff` are described in [Git sync](sync.md), and `reindex` in [Storage](storage.md#reindex).
 
 ### Add
 

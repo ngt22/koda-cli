@@ -254,7 +254,6 @@ class TestDefaultVaultDir:
     def home(self, tmp_path, monkeypatch):
         import koda.config as config
 
-        monkeypatch.setattr(config, "PRE_XDG_VAULT_DIR", tmp_path / ".koda-cli")
         monkeypatch.setattr(config.Path, "home", staticmethod(lambda: tmp_path))
         monkeypatch.delenv("XDG_DATA_HOME", raising=False)
         return tmp_path
@@ -276,11 +275,11 @@ class TestDefaultVaultDir:
         monkeypatch.setenv("XDG_DATA_HOME", "rel/data")
         assert default_vault_dir() == home / ".local" / "share" / "koda"
 
-    def test_existing_pre_xdg_vault_kept(self, home):
+    def test_old_dot_vault_is_ignored(self, home):
         from koda.config import default_vault_dir
 
         (home / ".koda-cli").mkdir()
-        assert default_vault_dir() == home / ".koda-cli"
+        assert default_vault_dir() == home / ".local" / "share" / "koda"
 
     def test_default_allowed_outside_home(self, tmp_path, monkeypatch):
         import koda.config as config

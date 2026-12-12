@@ -16,7 +16,7 @@ columns = ["idx", "sc", "tags", "content"]   # idx is required; available: idx, 
 display = "title" # content column mode: title | body | full | both
 
 [vault]
-path = "~/.local/share/koda"   # $XDG_DATA_HOME/koda; ~/.koda-cli if that exists. Holds entries/*.md and the .koda/ cache; open this in Obsidian
+path = "~/.local/share/koda"   # $XDG_DATA_HOME/koda. Holds entries/*.md and the .koda/ cache; open this in Obsidian
 
 [exec]
 shell = "sh"      # shell used by exec — restricted to: sh, bash, zsh, fish

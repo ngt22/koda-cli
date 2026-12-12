@@ -71,13 +71,7 @@ class MemoDatabase:
             os.chmod(self.path.parent, 0o700)
         with self.connection() as conn:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
-            if version == 1:
-                # v1 → v2 adds props. Keep the trust ledger (source, blessed_hash);
-                # clearing mtime makes the next reconcile re-read every file.
-                conn.execute("ALTER TABLE memos ADD COLUMN props TEXT")
-                conn.execute("UPDATE memos SET mtime = NULL")
-                conn.execute(f"PRAGMA user_version = {CACHE_SCHEMA_VERSION}")
-            elif version != CACHE_SCHEMA_VERSION:
+            if version != CACHE_SCHEMA_VERSION:
                 conn.execute("DROP TABLE IF EXISTS memos")
                 conn.execute(_CREATE_TABLE)
                 conn.execute(

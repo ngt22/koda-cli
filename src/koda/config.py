@@ -17,9 +17,6 @@ else:  # Python 3.10 has no stdlib tomllib; fall back to the tomli backport.
 from .cli_utils import stderr_console
 from .models import VALID_SORT_COLUMNS
 
-# Pre-0.7.0 default vault; still used when it exists.
-PRE_XDG_VAULT_DIR = Path.home() / ".koda-cli"
-
 
 def xdg_data_home() -> Path:
     """$XDG_DATA_HOME if absolute, else ~/.local/share (per the XDG spec)."""
@@ -28,13 +25,10 @@ def xdg_data_home() -> Path:
 
 
 def default_vault_dir() -> Path:
-    return PRE_XDG_VAULT_DIR if PRE_XDG_VAULT_DIR.is_dir() else xdg_data_home() / "koda"
+    return xdg_data_home() / "koda"
 
 
 DEFAULT_VAULT_DIR = default_vault_dir()
-
-# Pre-Markdown SQLite store; read only by `koda migrate`. May sit inside the default vault.
-LEGACY_DB_PATH = Path.home() / ".local" / "share" / "koda" / "koda.db"
 
 DEFAULT_CONFIG_DIR = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config")) / "koda"
 DEFAULT_CONFIG_PATH = DEFAULT_CONFIG_DIR / "config.toml"
