@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   issue, pr, commit, prompt, daily, meeting, journal, workout, travel, recipe,
   song, movie, book. `koda list --templates` lists them after your own, and
   `koda edit <name>` copies one into the vault to customize it.
+- Tab completion (`koda --install-completion`) now suggests shortcuts with
+  their title, tags for `-t`/`-T`, types for `koda list --type`, and
+  templates (yours and built-in) for `koda add --from`, read from your vault.
 
 ### Changed
 - `koda push` and `koda pull` track `<remote>/<branch>` when the vault has no
