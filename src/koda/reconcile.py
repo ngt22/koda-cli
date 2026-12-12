@@ -4,6 +4,7 @@ Trust: a body that no longer matches koda's ``blessed_hash`` (or a file koda nev
 becomes ``source='remote'`` and gates ``koda x``. Only top-level ``entries/*.md`` is scanned.
 """
 
+import json
 from pathlib import Path
 
 from .cli_utils import stderr_console
@@ -62,6 +63,7 @@ def _upsert(
         source=source,
         title=entry.title,
         description=entry.description,
+        props=json.dumps(entry.extra, ensure_ascii=False, default=str),
         path=rel,
         mtime=mtime,
         body_hash=entry.body_hash,

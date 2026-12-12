@@ -61,6 +61,7 @@ grep -l "^uid: $uid$" ~/.local/share/koda/entries/*.md     # the entry's file
 | `shortcut`, `title`, `description` | String, or `null` when unset |
 | `created_at`, `modified_at` | `YYYY-MM-DD HH:MM:SS` in local time, no time zone |
 | `source` | `local` (reviewed on this machine) or `remote` (not reviewed yet) |
+| `props` | Object of the frontmatter keys koda does not manage (`type`, Obsidian properties, your own fields), in file order with their YAML values; `{}` when there are none |
 
 - `list --json` takes the same filters as the table view (`-q`, `-t`, `-T`, `-S`) and ignores paging: every match is printed.
 - The order follows `--sort-by` / `--desc` and the `list.sort_by` / `list.desc` settings (index order unless changed). Sort in `jq` when the order matters.

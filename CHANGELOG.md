@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `koda show` and `--json` (`props`) include frontmatter keys koda does not
+  manage, such as `type` and your own Obsidian properties. `koda show` also
+  prints the description.
+
+### Changed
+- The cache schema is now version 2 (a `props` column). An existing cache is
+  upgraded in place on the next command, keeping each entry's review state.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added
