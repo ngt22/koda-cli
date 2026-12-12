@@ -1,6 +1,6 @@
 # Storage: Markdown files and the vault
 
-The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). If `~/.koda-cli`, the default before 0.7.0, already exists, koda keeps using it; to switch, move it (`mv ~/.koda-cli ~/.local/share/koda`) or set `vault.path`. The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
+The **vault** is the folder `$XDG_DATA_HOME/koda`, which is `~/.local/share/koda` when `XDG_DATA_HOME` is unset (change it with `vault.path` or `KODA_VAULT_PATH`, see [Configuration](configuration.md)). The rest of the docs write the default as `~/.local/share/koda`. It holds two things:
 
 | Path | Contents |
 |---|---|
@@ -68,23 +68,7 @@ koda x deploy       # no prompt once trusted
 
 `koda edit` opens the entry's `.md` in `$EDITOR`, and the act of reviewing it clears the flag back to `local`. (This is the same trust model used for entries arriving via `koda pull`.)
 
-## Store management (`migrate`, `reindex`)
-
-### Migrating from the SQLite store
-
-Older koda versions stored entries in a SQLite database (`~/.local/share/koda/koda.db`). `migrate` reads that database once and writes one Markdown file per entry into the new vault, then builds the cache.
-
-```bash
-koda migrate                       # import ~/.local/share/koda/koda.db
-koda migrate --from /path/koda.db  # import a database elsewhere
-koda migrate -f                    # migrate even if the vault already has entries
-```
-
-The database sits in the default vault folder itself. It stays there untouched, and `koda push` adds `/koda.db` to the vault's `.gitignore` so it is never synced. Delete it once you have checked the migration.
-
-After migrating, open `~/.local/share/koda` in Obsidian or run `koda list` to verify.
-
-### Reindex
+## Reindex
 
 The cache (`~/.local/share/koda/.koda/cache.db`) is rebuilt from the `.md` files. If it ever looks stale, rebuild it explicitly:
 
