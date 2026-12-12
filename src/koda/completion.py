@@ -5,7 +5,11 @@ Completion runs on every TAB, so failures return no candidates instead of printi
 
 import contextlib
 import io
+import re
 from collections.abc import Callable, Iterator
+
+from rich.cells import cell_len, set_cell_size
+from rich.markup import escape
 
 from .cmd_helpers.display import first_line
 from .constants import TAG_SEPARATOR
@@ -13,6 +17,16 @@ from .reconcile import reconcile_all
 from .runtime import get_db, get_entries_dir, get_vault
 
 Candidate = tuple[str, str]
+
+HELP_CELLS = 40  # typer renders help through rich, which wraps at the terminal width
+
+
+def _describe(text: str) -> str:
+    """One short line typer can quote: a trailing ``\\`` or a wrapped line breaks zsh's list."""
+    line = re.sub(r"\s+", " ", text.replace("\\", "")).strip()
+    if cell_len(line) > HELP_CELLS:
+        line = set_cell_size(line, HELP_CELLS - 1) + "…"
+    return escape(line)
 
 
 def _rows(sql: str, params: tuple = ()) -> list[tuple]:
@@ -36,7 +50,9 @@ def shortcut_candidates(entry_type: str | None = None) -> list[Candidate]:
         sql += " AND json_extract(props, '$.type') = ?"
         params = (entry_type,)
     rows = _rows(sql + " ORDER BY shortcut", params)
-    return [(shortcut, title or first_line(content)) for shortcut, title, content in rows]
+    return [
+        (shortcut, _describe(title or first_line(content))) for shortcut, title, content in rows
+    ]
 
 
 def tag_names() -> list[str]:

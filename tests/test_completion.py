@@ -84,3 +84,21 @@ def test_zsh_end_to_end(seeded, args, expected):
 def test_top_level_still_lists_commands(seeded):
     out = _zsh("koda ")
     assert '"show":' in out and '"hello":"echo hi"' in out
+
+
+def test_zsh_list_survives_awkward_descriptions(db):
+    put_entry("curl -s -X POST http://127.0.0.1:8188/prompt \\\n  -d @x", idx=0, shortcut="ac")
+    put_entry(
+        "docs/18_実装ロードマップ_業界標準化.md の §0 実行プロトコルに従い次へ",
+        idx=1,
+        shortcut="bm",
+    )
+    put_entry(
+        "scp \"$(find . -name '*.webm' | head -1)\" gram:Downloads/`date`", idx=2, shortcut="cp"
+    )
+    put_entry("- [ ] [bold]milk[/bold]", idx=3, shortcut="todo")
+    lines = _zsh("koda s ").splitlines()
+    assert lines[0].startswith("_arguments '*: :((") and lines[-1].endswith("))'")
+    assert len(lines) == 4
+    assert all('\\"' not in ln for ln in lines)
+    assert '"todo":"- [ ] [bold]milk[/bold]"' in lines[-1]
