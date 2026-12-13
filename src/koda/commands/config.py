@@ -6,6 +6,7 @@ import sys
 import typer
 
 from ..cli_utils import ExitCode, confirm, exit_error
+from ..completion import complete_config_key, complete_config_value
 from ..config import ALL_KEYS as _ALL_KEYS
 from ..config import EXAMPLE_TEMPLATE, ConfigManager, ValidationError
 from ..runtime import (
@@ -86,7 +87,9 @@ def config_show_cmd(
 
 @config_app.command("get")
 def config_get(
-    key: str = typer.Argument(..., help="Config key (e.g. defaults.cmd)."),
+    key: str = typer.Argument(
+        ..., help="Config key (e.g. defaults.cmd).", autocompletion=complete_config_key
+    ),
 ) -> None:
     """Print a single config value (plain text, for scripting)."""
     _require_key(key)
@@ -95,8 +98,10 @@ def config_get(
 
 @config_app.command("set")
 def config_set_cmd(
-    key: str = typer.Argument(..., help="Config key (e.g. list.per_page)."),
-    value: str = typer.Argument(..., help="New value."),
+    key: str = typer.Argument(
+        ..., help="Config key (e.g. list.per_page).", autocompletion=complete_config_key
+    ),
+    value: str = typer.Argument(..., help="New value.", autocompletion=complete_config_value),
 ) -> None:
     """Write a setting to the config file."""
     _require_key(key)
@@ -114,7 +119,9 @@ def config_set_cmd(
 
 @config_app.command("unset")
 def config_unset(
-    key: str = typer.Argument(..., help="Config key to remove from the file."),
+    key: str = typer.Argument(
+        ..., help="Config key to remove from the file.", autocompletion=complete_config_key
+    ),
 ) -> None:
     """Remove a key from the config file (reverts to default)."""
     _require_key(key)

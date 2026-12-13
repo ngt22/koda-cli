@@ -8,10 +8,12 @@ import io
 import re
 from collections.abc import Iterator
 
+import click
 from rich.cells import cell_len, set_cell_size
 from rich.markup import escape
 
 from .cmd_helpers.display import first_line
+from .config import ALL_KEYS, key_choices
 from .constants import TAG_SEPARATOR
 from .reconcile import reconcile_all
 from .runtime import get_db, get_entries_dir, get_vault
@@ -111,3 +113,16 @@ def complete_tag(incomplete: str) -> list[str]:
 
 def complete_type(incomplete: str) -> list[str]:
     return list(_filter(type_names(), incomplete))
+
+
+def complete_config_key(incomplete: str) -> list[str]:
+    """Config item names for `koda config get/set/unset <TAB>`."""
+    return list(_filter(ALL_KEYS, incomplete))
+
+
+def complete_config_value(ctx: click.Context, incomplete: str) -> list[str]:
+    """Values for the key already typed: `koda config set <key> <TAB>`."""
+    key = ctx.params.get("key") if ctx is not None else None
+    if not isinstance(key, str):
+        return []
+    return list(_filter(key_choices(key), incomplete))
