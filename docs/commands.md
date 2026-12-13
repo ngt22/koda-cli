@@ -97,6 +97,7 @@ koda l -b created_at --desc     # sort by creation date descending
 koda l --columns idx,uid,sc,tags,title,content,created_at   # all columns
 koda l --columns idx,content    # minimal view
 koda l --type book --columns idx,title,author,rating  # frontmatter keys as columns
+koda l --type book --columns 'idx,title,*'  # * expands to every frontmatter key in use
 koda l -d body                  # show body preview in content column
 koda l -d title                 # show title (falls back to body preview if unset)
 koda l -d full                  # show entire body, ignoring rows/truncate
@@ -105,7 +106,7 @@ koda l --json                   # every matching entry as a JSON array (ignores 
 koda l web-srv                  # a single ref: same as `koda s web-srv`
 ```
 
-Default columns: `IDX`, `SC`, `Tags`, `Content`. Available columns: `idx`, `uid`, `sc`, `tags`, `title`, `content`, `created_at` (`idx` is required). Any frontmatter key koda does not manage (`author`, `rating`, your own Obsidian properties) can be listed as a column too; built-in names win on collision, and an entry without the key shows `-`.
+Default columns: `IDX`, `SC`, `Tags`, `Content`. Available columns: `idx`, `uid`, `sc`, `tags`, `title`, `content`, `created_at` (`idx` is required). Any frontmatter key koda does not manage (`author`, `rating`, your own Obsidian properties) can be listed as a column too; built-in names win on collision, and an entry without the key shows `-`. The sentinel `*` expands, in place, to every frontmatter key present on the matched entries — handy for a type whose keys you do not want to enumerate (`koda l --type book --columns 'idx,title,*'`). With a `--type` filter the `type` key itself is omitted (it would be a constant column); without one it is kept. Quote `*` in the shell so it is not globbed.
 Sort columns: `idx`, `uid`, `tags`, `content`, `title`, `description`, `created_at`, `modified_at`, `shortcut`.
 Tag filters (`-t`, `-T`) match by substring here and in `remove` and `pick`: `-t dev` also selects entries tagged `devops`.
 `--type` matches the frontmatter `type` exactly (`--type list` does not select `type: listing`). Use only one of `--type`, `--lists` and `--templates`.

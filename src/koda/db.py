@@ -146,6 +146,19 @@ class MemoDatabase:
         with self.connection() as conn:
             return conn.execute(sql, params).fetchone()
 
+    def get_prop_keys(
+        self, query=None, tag=None, exclude_tag=None, shortcuts_only=False, entry_type=None
+    ) -> list[str]:
+        """Distinct frontmatter (props) keys across the matching entries, sorted.
+
+        Used to expand the ``*`` column sentinel into the prop names actually
+        present, so unknown keys need not be listed up front.
+        """
+        where_sql, params = self._filters(query, tag, exclude_tag, shortcuts_only, entry_type)
+        sql = f"SELECT DISTINCT key FROM memos, json_each(memos.props){where_sql} ORDER BY key"
+        with self.connection() as conn:
+            return [row[0] for row in conn.execute(sql, params).fetchall()]
+
     def get_latest_entry(self) -> MemoRow | None:
         with self.connection() as conn:
             row = conn.execute(

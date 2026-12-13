@@ -5,6 +5,15 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- The `*` sentinel in `koda list --columns` (and `list.columns` in the config)
+  expands, in place, to every frontmatter key present on the matched entries —
+  so a type's own keys (e.g. `author`, `rating`) show up without enumerating
+  them, and unknown keys are picked up automatically. With a `--type` filter the
+  `type` key itself is omitted; without one it is kept.
+
 ## [0.8.2] - 2026-12-13
 
 ### Added

@@ -14,7 +14,13 @@ from ..cli_utils import ExitCode, confirm, entries, exit_error, plural
 from ..cmd_helpers.display import first_line, print_memo
 from ..cmd_helpers.parsing import parse_indices, parse_tag_args
 from ..completion import complete_ref, complete_tag, complete_template, complete_type
-from ..config import COLUMN_DEFS, DISPLAY_MODES, PROPS_COLUMN_KWARGS, VALID_LIST_COLUMNS
+from ..config import (
+    ALL_PROPS_TOKEN,
+    COLUMN_DEFS,
+    DISPLAY_MODES,
+    PROPS_COLUMN_KWARGS,
+    VALID_LIST_COLUMNS,
+)
 from ..constants import TAG_SEPARATOR
 from ..main import RESERVED_SHORTCUTS, SORT_HELP, VAR_HELP, app
 from ..md_store import MdEntry, read_entry, render_md, write_entry
@@ -676,6 +682,37 @@ def _format_prop_value(value: object) -> str:
     return str(value)
 
 
+def _expand_all_props_token(
+    columns: list[str],
+    query: str | None,
+    tag: str | None,
+    exclude_tag: str | None,
+    shortcuts_only: bool,
+    entry_type: str | None,
+) -> list[str]:
+    """Replace the ``*`` sentinel with the frontmatter keys actually in use.
+
+    The keys are scanned from the matched entries, so unknown prop names are
+    picked up without being listed up front. ``type`` is dropped when it is the
+    active filter (it would be a constant column); explicit columns keep their
+    position and are not duplicated by the expansion.
+    """
+    prop_keys = get_db().get_prop_keys(query, tag, exclude_tag, shortcuts_only, entry_type)
+    if entry_type and "type" in prop_keys:
+        prop_keys = [k for k in prop_keys if k != "type"]
+    seen = set(columns)
+    result: list[str] = []
+    for col in columns:
+        if col == ALL_PROPS_TOKEN:
+            for key in prop_keys:
+                if key not in seen:
+                    seen.add(key)
+                    result.append(key)
+        else:
+            result.append(col)
+    return result
+
+
 def _list_memos_impl(
     query: str | None = None,
     tag: str | None = None,
@@ -696,6 +733,10 @@ def _list_memos_impl(
     if columns is None:
         columns = get_config().list_columns
         _validate_list_columns(columns, "list.columns")
+    if ALL_PROPS_TOKEN in columns:
+        columns = _expand_all_props_token(
+            columns, query, tag, exclude_tag, shortcuts_only, entry_type
+        )
     if per_page is None:
         per_page = get_config().list_per_page
     elif per_page < 1:
@@ -872,7 +913,8 @@ def list_memos(
         help=(
             "Comma-separated columns to display. idx is required. "
             f"Built-ins: {', '.join(VALID_LIST_COLUMNS)}, or any frontmatter key "
-            "(e.g. author). [config: list.columns]"
+            f"(e.g. author); '{ALL_PROPS_TOKEN}' expands to all frontmatter keys in use. "
+            "[config: list.columns]"
         ),
     ),
     display: str | None = typer.Option(
