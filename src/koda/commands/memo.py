@@ -196,23 +196,56 @@ def _parse_template_vars(tpl: Template, vars: list[str] | None) -> dict[str, str
     return values
 
 
+EDITOR_COMMAND = ":e"
+
+
+def _prompt(text: str) -> str:
+    try:
+        return input(text)
+    except (EOFError, KeyboardInterrupt):
+        console.print()
+        exit_error("Aborted.")
+
+
+def _edit_text(initial: str) -> str:
+    with tempfile.NamedTemporaryFile(suffix=".md", mode="w", delete=False) as tf:
+        tf.write(initial)
+        temp_path = tf.name
+    try:
+        launch_editor(temp_path)
+        return Path(temp_path).read_text()
+    finally:
+        Path(temp_path).unlink(missing_ok=True)
+
+
+def _ask_lines(fld: Field) -> tuple[str, bool]:
+    """Read lines until an empty one; ``:e`` on the first line opens $EDITOR instead."""
+    default = " [Enter keeps the default]" if fld.default else ""
+    console.print(
+        f"[bold]{fld.ask}[/bold] [dim](one per line, empty line to finish, "
+        f"{EDITOR_COMMAND} for $EDITOR){default}[/dim]"
+    )
+    marker = "  - " if fld.kind == "checklist" else "  "
+    lines: list[str] = []
+    while line := _prompt(marker):
+        if not lines and line.strip() == EDITOR_COMMAND:
+            return _edit_text(fld.default or ""), True
+        lines.append(line)
+    if not lines and fld.default:
+        return fld.default, False
+    return "\n".join(lines), False
+
+
 def _ask_field(fld: Field) -> str:
-    """Prompt on the terminal; multiline/checklist answers open $EDITOR."""
+    """Prompt on the terminal; multiline/checklist read lines inline (or $EDITOR via ``:e``)."""
     while True:
+        used_editor = False
         if fld.kind in ("multiline", "checklist"):
-            console.print(f"[bold]{fld.ask}[/bold] [dim](opening $EDITOR)[/dim]")
-            with tempfile.NamedTemporaryFile(suffix=".md", mode="w", delete=False) as tf:
-                tf.write(fld.default or "")
-                temp_path = tf.name
-            try:
-                launch_editor(temp_path)
-                raw = Path(temp_path).read_text()
-            finally:
-                Path(temp_path).unlink(missing_ok=True)
+            raw, used_editor = _ask_lines(fld)
         else:
             hint = f" ({'/'.join(fld.choices)})" if fld.choices else ""
             default = f" [{fld.default}]" if fld.default else ""
-            raw = input(f"{fld.ask}{hint}{default}: ")
+            raw = _prompt(f"{fld.ask}{hint}{default}: ")
             if not raw.strip() and fld.default:
                 raw = fld.default
         try:
@@ -221,7 +254,9 @@ def _ask_field(fld: Field) -> str:
             console.print(f"[yellow]{e}[/yellow]")
             continue
         if fld.required and not value:
-            console.print(f"[yellow]{fld.key} is required.[/yellow]")
+            if used_editor:
+                exit_error(f"Aborted: {fld.key} is required and was left empty.")
+            console.print(f"[yellow]{fld.key} is required (Ctrl-C to abort).[/yellow]")
             continue
         return value
 

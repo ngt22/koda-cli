@@ -82,7 +82,7 @@ Host ${host}
 | `ask` | The question; defaults to `key` |
 | `default` | Value taken on Enter, or when there is no terminal. Plain text: nothing is executed |
 | `required` | `true` refuses an empty answer |
-| `kind` | `text` (default), `multiline` (opens `$EDITOR`), `checklist` (each line becomes `- [ ] line`), `date` (`today` becomes the date), `choice` (one of `choices: [...]`) |
+| `kind` | `text` (default), `multiline` (typed line by line, or `:e` for `$EDITOR`), `checklist` (each line becomes `- [ ] line`), `date` (`today` becomes the date), `choice` (one of `choices: [...]`) |
 
 | Output key | Meaning |
 |---|---|
