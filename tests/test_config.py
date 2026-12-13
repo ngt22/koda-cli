@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from koda.config import ConfigManager, ValidationError, toml_basic_string
+from koda.config import ConfigManager, ValidationError, key_choices, toml_basic_string
 
 
 class TestCoerce:
@@ -314,3 +314,45 @@ class TestDefaultVaultDir:
         monkeypatch.setattr(config, "DEFAULT_VAULT_DIR", Path("/srv/data/koda"))
         assert config.vault_path_allowed("/srv/data/koda")
         assert not config.vault_path_allowed("/srv/data/other")
+
+
+class TestKeyChoices:
+    def test_defaults_cmd_choices(self):
+        from koda.config import DEFAULT_CMDS
+
+        assert key_choices("defaults.cmd") == DEFAULT_CMDS
+
+    def test_display_choices(self):
+        from koda.config import DISPLAY_MODES
+
+        assert key_choices("list.display") == DISPLAY_MODES
+
+    def test_sort_by_choices(self):
+        from koda.models import VALID_SORT_COLUMNS
+
+        assert key_choices("list.sort_by") == tuple(sorted(VALID_SORT_COLUMNS))
+
+    def test_exec_shell_choices(self):
+        from koda.config import EXEC_SHELL_ALLOWLIST
+
+        assert key_choices("exec.shell") == EXEC_SHELL_ALLOWLIST
+
+    @pytest.mark.parametrize("key", ["list.desc", "templates.empty_props", "exec.confirm_remote"])
+    def test_bool_choices(self, key):
+        assert key_choices(key) == ("true", "false")
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            "list.per_page",
+            "list.rows",
+            "list.truncate",
+            "list.columns",
+            "vault.path",
+        ],
+    )
+    def test_non_enum_keys_have_no_choices(self, key):
+        assert key_choices(key) == ()
+
+    def test_unknown_key_has_no_choices(self):
+        assert key_choices("unknown.key") == ()

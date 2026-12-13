@@ -191,6 +191,7 @@ class FieldSpec:
     type: type
     validator: Callable[[Any], bool] | None = None
     error: str = ""
+    choices: tuple[str, ...] | None = None
 
 
 _FIELD_SPECS: dict[str, FieldSpec] = {
@@ -198,6 +199,7 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         str,
         lambda v: v in DEFAULT_CMDS,
         "must be 'raw', 'list', 'show', 'add', or 'exec'",
+        choices=DEFAULT_CMDS,
     ),
     "list.per_page": FieldSpec(int, lambda v: v >= 1, "must be >= 1"),
     "list.rows": FieldSpec(int, lambda v: v >= 0, "must be >= 0"),
@@ -206,8 +208,9 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         str,
         lambda v: v in VALID_SORT_COLUMNS,
         f"must be one of: {', '.join(sorted(VALID_SORT_COLUMNS))}",
+        choices=tuple(sorted(VALID_SORT_COLUMNS)),
     ),
-    "list.desc": FieldSpec(bool),
+    "list.desc": FieldSpec(bool, choices=("true", "false")),
     "list.columns": FieldSpec(
         list,
         lambda v: (
@@ -227,6 +230,7 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         str,
         lambda v: v in DISPLAY_MODES,
         "must be one of: title, body, full, both",
+        choices=DISPLAY_MODES,
     ),
     "vault.path": FieldSpec(
         str,
@@ -234,17 +238,24 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         "must be a directory under $HOME, outside sensitive dirs like ~/.ssh; "
         "set KODA_VAULT_PATH_OVERRIDE=1 to allow another location",
     ),
-    "templates.empty_props": FieldSpec(bool),
+    "templates.empty_props": FieldSpec(bool, choices=("true", "false")),
     "exec.shell": FieldSpec(
         str,
         valid_exec_shell,
         f"must be an installed shell ({', '.join(EXEC_SHELL_ALLOWLIST)}) "
         "resolvable to an absolute path",
+        choices=EXEC_SHELL_ALLOWLIST,
     ),
-    "exec.confirm_remote": FieldSpec(bool),
+    "exec.confirm_remote": FieldSpec(bool, choices=("true", "false")),
 }
 
 ALL_KEYS: list[str] = list(_FIELD_SPECS.keys())
+
+
+def key_choices(key: str) -> tuple[str, ...]:
+    """Completion candidates for a config key value (empty if none)."""
+    spec = _FIELD_SPECS.get(key)
+    return spec.choices if spec and spec.choices else ()
 
 
 _ENV_OVERRIDES: list[tuple[str, str, Callable[[str], Any]]] = [
