@@ -14,7 +14,7 @@ from ..cli_utils import ExitCode, confirm, entries, exit_error, plural
 from ..cmd_helpers.display import first_line, print_memo
 from ..cmd_helpers.parsing import parse_indices, parse_tag_args
 from ..completion import complete_ref, complete_tag, complete_template, complete_type
-from ..config import COLUMN_DEFS, DISPLAY_MODES, VALID_LIST_COLUMNS
+from ..config import COLUMN_DEFS, DISPLAY_MODES, PROPS_COLUMN_KWARGS, VALID_LIST_COLUMNS
 from ..constants import TAG_SEPARATOR
 from ..main import RESERVED_SHORTCUTS, SORT_HELP, VAR_HELP, app
 from ..md_store import MdEntry, read_entry, render_md, write_entry
@@ -667,6 +667,15 @@ def _build_content_cell(
     return cell
 
 
+def _format_prop_value(value: object) -> str:
+    """Render a frontmatter value for a props column; ``-`` when unset."""
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(v) for v in value) or "-"
+    return str(value)
+
+
 def _list_memos_impl(
     query: str | None = None,
     tag: str | None = None,
@@ -747,7 +756,10 @@ def _list_memos_impl(
 
     table = Table(box=None, header_style="bold magenta", expand=True)
     for col in columns:
-        label, kwargs = COLUMN_DEFS[col]
+        if col in COLUMN_DEFS:
+            label, kwargs = COLUMN_DEFS[col]
+        else:  # a frontmatter key; built-in names win on collision
+            label, kwargs = col, dict(PROPS_COLUMN_KWARGS)
         table.add_column(label, **kwargs)
 
     for memo in memos:
@@ -761,7 +773,13 @@ def _list_memos_impl(
             "content": content_cell,
             "created_at": memo.created_at,
         }
-        table.add_row(*[row_values[col] for col in columns])
+        row: list[str | Text | None] = []
+        for col in columns:
+            if col in row_values:
+                row.append(row_values[col])
+            else:
+                row.append(_format_prop_value(memo.props.get(col)))
+        table.add_row(*row)
     console.print(table)
     if display == "full":
         rows_text = "all"
@@ -853,7 +871,8 @@ def list_memos(
         "--columns",
         help=(
             "Comma-separated columns to display. idx is required. "
-            f"Available: {', '.join(VALID_LIST_COLUMNS)}. [config: list.columns]"
+            f"Built-ins: {', '.join(VALID_LIST_COLUMNS)}, or any frontmatter key "
+            "(e.g. author). [config: list.columns]"
         ),
     ),
     display: str | None = typer.Option(

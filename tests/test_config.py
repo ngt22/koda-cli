@@ -89,9 +89,14 @@ class TestValidate:
         with pytest.raises(ValidationError):
             ConfigManager.validate("list.columns", ["content"])
 
-    def test_columns_unknown_column(self):
+    def test_columns_props_key_allowed(self):
+        # Unknown columns resolve to frontmatter (props) keys.
+        cols = ["idx", "author", "rating"]
+        assert ConfigManager.validate("list.columns", cols) == cols
+
+    def test_columns_invalid_column_name(self):
         with pytest.raises(ValidationError):
-            ConfigManager.validate("list.columns", ["idx", "nope"])
+            ConfigManager.validate("list.columns", ["idx", "no!"])
 
     def test_columns_empty(self):
         with pytest.raises(ValidationError):
