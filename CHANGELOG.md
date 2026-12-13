@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so a type's own keys (e.g. `author`, `rating`) show up without enumerating
   them, and unknown keys are picked up automatically. With a `--type` filter the
   `type` key itself is omitted; without one it is kept.
+- `templates.empty_props` in the config keeps props listed in a template's
+  `output.props` even when the answer is empty (`key: ''`), so the slot exists
+  for `koda edit` later. Off by default.
 
 ## [0.8.2] - 2026-12-13
 

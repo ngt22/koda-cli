@@ -78,6 +78,10 @@ EXAMPLE_TEMPLATE = (
     '# display = "title"   # title | body | full | both\n\n'
     "# [vault]\n"
     f'# path = "{DEFAULT_VAULT_DIR}"   # directory holding entries/*.md; open this in Obsidian\n\n'
+    "# [templates]\n"
+    "# Keep props listed in a template's `output.props` even when the answer is empty\n"
+    "# (an empty-value prop you can fill in later, instead of no prop at all).\n"
+    "# empty_props = false\n\n"
     "# [exec]\n"
     '# shell = "sh"\n'
     "# Prompt before running entries pulled from a remote (source=remote).\n"
@@ -173,6 +177,7 @@ class Config:
     list_columns: list[str] = field(default_factory=lambda: ["idx", "sc", "tags", "content"])
     list_display: str = "title"
     vault_path: str = str(DEFAULT_VAULT_DIR)
+    templates_empty_props: bool = False
     exec_shell: str = "sh"
     exec_confirm_remote: bool = True
 
@@ -229,6 +234,7 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         "must be a directory under $HOME, outside sensitive dirs like ~/.ssh; "
         "set KODA_VAULT_PATH_OVERRIDE=1 to allow another location",
     ),
+    "templates.empty_props": FieldSpec(bool),
     "exec.shell": FieldSpec(
         str,
         valid_exec_shell,

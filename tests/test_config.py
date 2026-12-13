@@ -254,6 +254,26 @@ class TestExecConfirmRemote:
         assert "DISABLES" in EXAMPLE_TEMPLATE
 
 
+class TestTemplatesEmptyProps:
+    def test_default_is_false(self):
+        from koda.config import Config
+
+        assert Config().templates_empty_props is False
+
+    @pytest.mark.parametrize("raw,expected", [("false", False), ("0", False), ("true", True)])
+    def test_coerce_bool(self, raw, expected):
+        assert ConfigManager.coerce("templates.empty_props", raw) is expected
+
+    def test_coerce_invalid(self):
+        with pytest.raises(ValidationError):
+            ConfigManager.coerce("templates.empty_props", "maybe")
+
+    def test_present_in_config_example_template(self):
+        from koda.config import EXAMPLE_TEMPLATE
+
+        assert "empty_props" in EXAMPLE_TEMPLATE
+
+
 class TestDefaultVaultDir:
     @pytest.fixture
     def home(self, tmp_path, monkeypatch):
