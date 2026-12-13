@@ -296,7 +296,9 @@ def _add_from_template(
             f"Missing required field(s) for {tpl.name!r}: {', '.join(missing)}. "
             "Pass them with -V KEY=VALUE."
         )
-    entry = render(tpl, {**builtin_values(), **values})
+    entry = render(
+        tpl, {**builtin_values(), **values}, empty_props=get_config().templates_empty_props
+    )
     extra_tags = parse_tag_args(tag)
     if extra_tags:
         current = [t for t in entry.tags.split(TAG_SEPARATOR) if t]

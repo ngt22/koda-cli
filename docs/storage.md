@@ -89,7 +89,7 @@ Host ${host}
 | `title`, `shortcut`, `description` | Text with `${key}` placeholders |
 | `tags` | List of tags, placeholders allowed |
 | `type` | The new entry's `type` (e.g. `song`, `list`) |
-| `props` | Field keys whose answers are also stored as frontmatter properties (empty answers are skipped) |
+| `props` | Field keys whose answers are also stored as frontmatter properties (empty answers are skipped, unless `templates.empty_props = true` in the [config](configuration.md)) |
 
 - Only declared keys are replaced, plus `${_date}` (today, `YYYY-MM-DD`) and `${_now}` (date and time). Any other `${VAR}` stays as written, ready for `koda x -V VAR=...`.
 - A line whose placeholders are all empty answers is dropped, so an unset optional field does not leave `ProxyJump ` behind.

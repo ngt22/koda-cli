@@ -18,6 +18,9 @@ display = "title" # content column mode: title | body | full | both
 [vault]
 path = "~/.local/share/koda"   # $XDG_DATA_HOME/koda. Holds entries/*.md and the .koda/ cache; open this in Obsidian
 
+[templates]
+empty_props = false   # keep props listed in a template's `output.props` even when the answer is empty (`key: ''`), so the slot can be filled in later
+
 [exec]
 shell = "sh"      # shell used by exec — restricted to: sh, bash, zsh, fish
 confirm_remote = true   # ask before `koda x` runs an unreviewed (source=remote) entry

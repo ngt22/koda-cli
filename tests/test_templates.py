@@ -8,9 +8,11 @@ import pytest
 import typer
 from _helpers import put_entry
 
+import koda.runtime as runtime
 from koda import templates as t
 from koda.commands import exec as exec_cmd
 from koda.commands import memo
+from koda.config import ConfigManager
 from koda.md_store import parse_md
 
 
@@ -90,6 +92,34 @@ def test_render_output_metadata():
     assert entry.content == "# Bar - Foo"
 
 
+_BOOK_VALUES = {
+    "title": "Dune",
+    "author": "",
+    "published": "",
+    "finished": "2026-01-01",
+    "rating": "5",
+    "notes": "",
+}
+
+
+def test_render_skips_empty_props_by_default():
+    tpl = t.load_builtin("book")
+    entry = t.render(tpl, {**t.builtin_values(), **_BOOK_VALUES})
+    assert entry.extra == {"type": "book", "finished": "2026-01-01", "rating": "5"}
+
+
+def test_render_keeps_empty_props_when_enabled():
+    tpl = t.load_builtin("book")
+    entry = t.render(tpl, {**t.builtin_values(), **_BOOK_VALUES}, empty_props=True)
+    assert entry.extra == {
+        "type": "book",
+        "author": "",
+        "published": "",
+        "finished": "2026-01-01",
+        "rating": "5",
+    }
+
+
 def test_builtins_are_ordered_and_all_parse():
     names = t.builtin_names()
     assert names == list(t.BUILTIN_ORDER)
@@ -145,6 +175,27 @@ def test_add_from_dry_run_saves_nothing(db, no_tty, capsys):
     out = capsys.readouterr().out
     assert "feat: add templates" in out
     assert db.get_memo_stats()[0] == 0
+
+
+def test_add_from_empty_props_via_config(db, no_tty, tmp_path, monkeypatch):
+    config_path = tmp_path / "empty-props.toml"
+    config_path.write_text("[templates]\nempty_props = true\n")
+    # ConfigManager binds KODA_CONFIG_PATH at import time, so point it explicitly.
+    monkeypatch.setattr(runtime, "_config", None)
+    monkeypatch.setattr(runtime, "_config_sources", None)
+    monkeypatch.setattr(runtime, "_config_manager", ConfigManager(config_path=config_path))
+    _add("book", "title=Dune", "rating=5")
+    props = db.get_latest_entry().props
+    assert props["author"] == ""
+    assert props["published"] == ""
+    assert props["rating"] == "5"
+
+
+def test_add_from_default_skips_empty_props(db, no_tty):
+    _add("book", "title=Dune", "rating=5")
+    props = db.get_latest_entry().props
+    assert "author" not in props
+    assert "published" not in props
 
 
 def test_add_from_duplicate_shortcut_exits(db, no_tty):

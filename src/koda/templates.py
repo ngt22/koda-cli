@@ -202,8 +202,11 @@ def _str_or_none(value: Any, values: dict[str, str]) -> str | None:
     return text or None
 
 
-def render(tpl: Template, values: dict[str, str]) -> MdEntry:
-    """Build the new entry (no uid/idx yet) from a template and complete ``values``."""
+def render(tpl: Template, values: dict[str, str], empty_props: bool = False) -> MdEntry:
+    """Build the new entry (no uid/idx yet) from a template and complete ``values``.
+
+    With ``empty_props``, every key listed in ``output.props`` is written even when
+    the answer is empty (``key: ''``), so the slot exists for a later fill-in."""
     out = tpl.output
     body = substitute(tpl.body, values, drop_empty_lines=True).strip("\n")
     tags_raw = out.get("tags") or []
@@ -216,6 +219,8 @@ def render(tpl: Template, values: dict[str, str]) -> MdEntry:
     for key in out.get("props") or []:
         if values.get(key):
             extra[key] = values[key]
+        elif empty_props:
+            extra[key] = ""
     return MdEntry(
         content=body,
         title=_str_or_none(out.get("title"), values),
