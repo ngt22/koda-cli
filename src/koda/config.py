@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import sys
 from collections.abc import Callable
@@ -46,6 +47,11 @@ COLUMN_DEFS: dict = {
     "content": ("Content", {"ratio": 1}),
     "created_at": ("Created At", {"width": 19}),
 }
+
+# Frontmatter keys koda does not manage may also be listed as columns (e.g.
+# ``--columns idx,title,author``); anything not a built-in resolves to a props key.
+PROPS_KEY_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_ -]*")
+PROPS_COLUMN_KWARGS: dict = {"width": 20, "overflow": "ellipsis"}
 
 
 EXEC_SHELL_ALLOWLIST = ("sh", "bash", "zsh", "fish")
@@ -194,10 +200,11 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         lambda v: (
             isinstance(v, list)
             and len(v) > 0
-            and all(c in VALID_LIST_COLUMNS for c in v)
+            and all(c in VALID_LIST_COLUMNS or PROPS_KEY_RE.fullmatch(c) for c in v)
             and REQUIRED_LIST_COLUMNS.issubset(v)
         ),
-        f'must include "idx"; available: {", ".join(VALID_LIST_COLUMNS)}',
+        f'must include "idx"; built-ins: {", ".join(VALID_LIST_COLUMNS)}; '
+        "any frontmatter key (e.g. author) may also be used",
     ),
     "list.display": FieldSpec(
         str,

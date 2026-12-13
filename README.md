@@ -138,6 +138,7 @@ The single-letter command aliases are reserved and cannot be used as entry short
 | `-q` / `--query` | `list`, `pick`, `remove` | Only entries whose body, title or description contains this text |
 | `-S` / `--shortcuts` | `list`, `pick` | Only entries that have a shortcut |
 | `--type` | `list` | Only entries whose frontmatter `type` matches exactly; `--lists` and `--templates` are shorthands for `--type list` and `--type template` |
+| `--columns` | `list` | Columns to display: built-in names plus any frontmatter key (`idx` required) |
 | `-V` / `--var` | `raw`, `exec` | Fill `${KEY}` / `$1` placeholders ([details](docs/commands.md#variable-substitution--v----var)) |
 | `-n` / `--dry-run` | `exec`, `tag`, `move`, `shift`, `compact`, `push`, `pull` | Show what would happen and change nothing |
 | `-f` / `--force` | `remove`, `exec`, `config reset` | Go ahead without the confirmation or safety check |
