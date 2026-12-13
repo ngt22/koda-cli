@@ -38,6 +38,12 @@ CONFIG_PATH = Path(os.getenv("KODA_CONFIG_PATH", DEFAULT_CONFIG_PATH))
 VALID_LIST_COLUMNS = ["idx", "uid", "sc", "tags", "title", "content", "created_at"]
 REQUIRED_LIST_COLUMNS = {"idx"}
 
+# Sentinel that expands, in place, to every frontmatter (props) key present on
+# the matched entries (``list.columns = ["idx", "title", "*"]``). ``*`` cannot be
+# a props key name (PROPS_KEY_RE requires a leading letter/digit/underscore), so
+# it never collides. Unknown keys are picked up automatically.
+ALL_PROPS_TOKEN = "*"
+
 COLUMN_DEFS: dict = {
     "idx": ("IDX", {"justify": "right", "width": 4}),
     "uid": ("UID", {"width": 16, "style": "dim"}),
@@ -51,7 +57,9 @@ COLUMN_DEFS: dict = {
 # Frontmatter keys koda does not manage may also be listed as columns (e.g.
 # ``--columns idx,title,author``); anything not a built-in resolves to a props key.
 PROPS_KEY_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_ -]*")
-PROPS_COLUMN_KWARGS: dict = {"width": 20, "overflow": "ellipsis"}
+# ``max_width`` (not ``width``) so the column can shrink when the ``*`` sentinel
+# expands to many props and the table would otherwise overflow the terminal.
+PROPS_COLUMN_KWARGS: dict = {"max_width": 20, "overflow": "ellipsis"}
 
 
 EXEC_SHELL_ALLOWLIST = ("sh", "bash", "zsh", "fish")
@@ -200,11 +208,15 @@ _FIELD_SPECS: dict[str, FieldSpec] = {
         lambda v: (
             isinstance(v, list)
             and len(v) > 0
-            and all(c in VALID_LIST_COLUMNS or PROPS_KEY_RE.fullmatch(c) for c in v)
+            and all(
+                c == ALL_PROPS_TOKEN or c in VALID_LIST_COLUMNS or PROPS_KEY_RE.fullmatch(c)
+                for c in v
+            )
             and REQUIRED_LIST_COLUMNS.issubset(v)
         ),
         f'must include "idx"; built-ins: {", ".join(VALID_LIST_COLUMNS)}; '
-        "any frontmatter key (e.g. author) may also be used",
+        "any frontmatter key (e.g. author) may also be used; "
+        f'"{ALL_PROPS_TOKEN}" expands to all frontmatter keys in use',
     ),
     "list.display": FieldSpec(
         str,
