@@ -61,6 +61,19 @@ Next: `koda p -x` picks an entry with fzf and runs it, `koda e ll` opens the ent
 
 > Entries are plaintext. Keep passwords and tokens out of koda, and keep the sync repository private.
 
+## Templates
+
+`koda add --from` fills a template in and saves the result as a new entry — each field is asked in turn, or answered with `-V KEY=VALUE`:
+
+```bash
+koda a --from ssh-host -V host=pi2 -V hostname=192.168.1.20   # saved without asking
+koda a --from commit -n                    # print the entry instead of saving it
+koda l --templates                         # your templates, then the built-ins
+koda e ssh-host                            # copy a built-in into the vault and customize it
+```
+
+18 built-ins ship with koda: `todo`, `ssh-host`, `systemd-unit`, `compose-service`, `cron`, `issue`, `pr`, `commit`, `prompt`, `daily`, `meeting`, `journal`, `workout`, `travel`, `recipe`, `song`, `movie`, `book`. Your own templates are entries with `type: template`, and one whose shortcut matches a built-in's name overrides that built-in. Details in [docs/commands.md](docs/commands.md#templates---from) and the [template format](docs/storage.md#templates).
+
 ## Quick reference
 
 ### Subcommands
@@ -124,6 +137,7 @@ The single-letter command aliases are reserved and cannot be used as entry short
 | | `tag` | Tags to remove (`--untag`) |
 | `-q` / `--query` | `list`, `pick`, `remove` | Only entries whose body, title or description contains this text |
 | `-S` / `--shortcuts` | `list`, `pick` | Only entries that have a shortcut |
+| `--type` | `list` | Only entries whose frontmatter `type` matches exactly; `--lists` and `--templates` are shorthands for `--type list` and `--type template` |
 | `-V` / `--var` | `raw`, `exec` | Fill `${KEY}` / `$1` placeholders ([details](docs/commands.md#variable-substitution--v----var)) |
 | `-n` / `--dry-run` | `exec`, `tag`, `move`, `shift`, `compact`, `push`, `pull` | Show what would happen and change nothing |
 | `-f` / `--force` | `remove`, `exec`, `config reset` | Go ahead without the confirmation or safety check |
