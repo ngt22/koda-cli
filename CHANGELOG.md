@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Tab completion now suggests config item names for `koda config get/set/unset`,
+  and the allowed values (enums, booleans, shell names) for the value argument
+  of `koda config set`.
+
 ## [0.8.3] - 2026-12-13
 
 ### Added

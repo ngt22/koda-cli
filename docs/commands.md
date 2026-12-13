@@ -438,8 +438,10 @@ Completion offers shortcuts (with their title) for `koda <TAB>` and for the
 ref argument of `show`, `raw`, `exec`, `edit`, `copy`, `list` and `remove`;
 existing tags for `-t`/`--tag`, `-T`/`--untag`/`--exclude-tag` (after a comma,
 the next tag); the types in use for `koda list --type`; and templates, yours
-then the built-in ones, for `koda add --from`. Restart the shell
-after installing.
+then the built-in ones, for `koda add --from`. `koda config get/set/unset`
+completes config item names, and the value argument of `koda config set`
+completes the allowed values of the key you typed (enums, booleans, shell
+names). Restart the shell after installing.
 
 What self-update does for each install method is described in the [README](../README.md#update).
 

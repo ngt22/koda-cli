@@ -1,10 +1,12 @@
-"""Shell completion: shortcuts, tags, types, templates; and the end-to-end zsh output."""
+"""Shell completion: shortcuts, tags, types, templates, config; and the end-to-end zsh output."""
 
+import click
 import pytest
 from _helpers import put_entry
 from typer.testing import CliRunner
 
 from koda import completion
+from koda.config import ALL_KEYS
 from koda.main import app
 
 
@@ -87,6 +89,41 @@ def test_zsh_end_to_end(seeded, args, expected):
 def test_top_level_still_lists_commands(seeded):
     out = _zsh("koda ")
     assert '"show":' in out and '"hello":"echo hi"' in out
+
+
+def _value_ctx(**params):
+    ctx = click.Context(click.Command("set"))
+    ctx.params = params
+    return ctx
+
+
+def test_complete_config_key_lists_all_keys():
+    assert completion.complete_config_key("") == list(ALL_KEYS)
+    assert completion.complete_config_key("list.") == [k for k in ALL_KEYS if k.startswith("list.")]
+    assert completion.complete_config_key("zz") == []
+
+
+def test_complete_config_value_uses_typed_key():
+    ctx = _value_ctx(key="defaults.cmd")
+    assert completion.complete_config_value(ctx, "") == ["raw", "list", "show", "add", "exec"]
+    assert completion.complete_config_value(ctx, "r") == ["raw"]
+    assert completion.complete_config_value(_value_ctx(key="list.per_page"), "") == []
+    assert completion.complete_config_value(_value_ctx(key="nope"), "") == []
+    assert completion.complete_config_value(_value_ctx(), "") == []
+
+
+@pytest.mark.parametrize(
+    "args, expected, excluded",
+    [
+        ("koda config set ", '"defaults.cmd"', '"raw"'),
+        ("koda config set defaults.cmd ", '"raw"', '"defaults.cmd"'),
+        ("koda config get list.", '"list.per_page"', '"defaults.cmd"'),
+    ],
+)
+def test_zsh_config_completion(seeded, args, expected, excluded):
+    out = _zsh(args)
+    assert expected in out
+    assert excluded not in out
 
 
 def test_zsh_list_survives_awkward_descriptions(db):

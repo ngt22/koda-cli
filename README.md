@@ -162,6 +162,8 @@ With completion installed:
 - `-t` / `-T` complete existing tags (and, after a comma, the next tag)
 - `koda list --type` completes the types in use
 - `koda add --from` completes your own templates, then the built-in ones
+- `koda config get/set/unset` completes config item names, and `koda config set`
+  completes the allowed values of the key you typed (enums, booleans, shell names)
 
 Details in [docs/commands.md](docs/commands.md#version-update-completion).
 
