@@ -33,7 +33,17 @@ DEFAULT_VAULT_DIR = default_vault_dir()
 
 DEFAULT_CONFIG_DIR = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config")) / "koda"
 DEFAULT_CONFIG_PATH = DEFAULT_CONFIG_DIR / "config.toml"
-CONFIG_PATH = Path(os.getenv("KODA_CONFIG_PATH", DEFAULT_CONFIG_PATH))
+
+
+def resolve_config_path() -> Path:
+    """``$KODA_CONFIG_PATH`` or the XDG default, resolved at call time.
+
+    Reading the env var here (not at import time) means a ``KODA_CONFIG_PATH``
+    set after ``koda.config`` is imported is honored — e.g. by the test
+    fixtures — instead of leaking the user's real config into them.
+    """
+    return Path(os.getenv("KODA_CONFIG_PATH", DEFAULT_CONFIG_PATH))
+
 
 VALID_LIST_COLUMNS = ["idx", "uid", "sc", "tags", "title", "content", "created_at"]
 REQUIRED_LIST_COLUMNS = {"idx"}
@@ -269,8 +279,8 @@ class ValidationError(ValueError):
 
 
 class ConfigManager:
-    def __init__(self, config_path: Path = CONFIG_PATH) -> None:
-        self.config_path = config_path
+    def __init__(self, config_path: Path | None = None) -> None:
+        self.config_path = config_path if config_path is not None else resolve_config_path()
 
     def load(self) -> tuple[Config, dict[str, str]]:
         """Return ``(Config, {dotkey: 'default'|'file'|'env'})``."""

@@ -180,7 +180,8 @@ def test_add_from_dry_run_saves_nothing(db, no_tty, capsys):
 def test_add_from_empty_props_via_config(db, no_tty, tmp_path, monkeypatch):
     config_path = tmp_path / "empty-props.toml"
     config_path.write_text("[templates]\nempty_props = true\n")
-    # ConfigManager binds KODA_CONFIG_PATH at import time, so point it explicitly.
+    # Point the manager at an explicit config file (the vault fixture's
+    # KODA_CONFIG_PATH points at a nonexistent one).
     monkeypatch.setattr(runtime, "_config", None)
     monkeypatch.setattr(runtime, "_config_sources", None)
     monkeypatch.setattr(runtime, "_config_manager", ConfigManager(config_path=config_path))
