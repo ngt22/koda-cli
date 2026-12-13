@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-13
 
 ### Added
 - `koda show` and `--json` (`props`) include frontmatter keys koda does not
@@ -287,7 +287,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`move` / `swap` / `shift` / `compact`), shortcuts, tags, variable
   substitution, and a `config` subcommand.
 
-[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ngt22/koda-cli/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/ngt22/koda-cli/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ngt22/koda-cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ngt22/koda-cli/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/ngt22/koda-cli/releases/tag/v0.4.0
