@@ -131,6 +131,25 @@ The single-letter command aliases are reserved and cannot be used as entry short
 
 Other short flags are per command: `-s` is `--shortcut` on `add` but `--show` on `pick`. `koda <command> -h` lists every option.
 
+## Shell completion
+
+Tab completion reads your vault and suggests what you actually store:
+
+```bash
+koda --install-completion   # install for the current shell, then restart the shell
+koda --show-completion      # print the completion script instead
+```
+
+With completion installed:
+
+- `koda <TAB>` completes subcommands and your shortcuts (with their title)
+- the entry argument of `show`, `raw`, `exec`, `edit`, `copy`, `list` and `remove` completes shortcuts and indices
+- `-t` / `-T` complete existing tags (and, after a comma, the next tag)
+- `koda list --type` completes the types in use
+- `koda add --from` completes your own templates, then the built-in ones
+
+Details in [docs/commands.md](docs/commands.md#version-update-completion).
+
 ## Update
 
 koda can update itself — `koda --update` (or `koda update`) detects a uv tool
