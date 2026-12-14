@@ -56,7 +56,7 @@ def test_template_lists_vault_then_unshadowed_builtins(seeded):
     assert names[0] == "ssh-host"
     assert names.count("ssh-host") == 1
     assert set(builtin_names()) <= set(names)
-    assert completion.complete_template("tod") == [("todo", "Todo list")]
+    assert completion.complete_template("tod") == [("todo", "Todo")]
 
 
 def test_sees_files_added_outside_koda(seeded, vault):
@@ -84,7 +84,7 @@ def _zsh(args):
         ("koda l --type t", '"template"'),
         ("koda t 1 -T m", '"misc"'),
         ("koda gro", '"groceries":"- [ ] milk"'),
-        ("koda a --from to", '"todo":"Todo list"'),
+        ("koda a --from to", '"todo":"Todo"'),
     ],
 )
 def test_zsh_end_to_end(seeded, args, expected):

@@ -70,7 +70,7 @@ koda e ssh-host                            # copy a built-in into the vault and 
 
 | Built-in | Saves |
 |---|---|
-| `todo` | A checklist (`type: list`), one `- [ ]` item per line |
+| `todo` | One todo per entry (`type: todo`), titled with the item; optional `due` prop; done via a `done` tag (`koda tag <ref> done`) |
 | `ssh-host`, `systemd-unit`, `compose-service`, `cron` | A `~/.ssh/config` Host block, a `.service` unit, a compose service, a crontab line |
 | `issue`, `pr`, `commit`, `prompt` | An issue draft, a PR description, a Conventional Commits message, an AI prompt |
 | `daily`, `meeting`, `journal`, `workout`, `travel` | A daily report, meeting notes, a journal entry, an exercise or practice log, a trip plan |

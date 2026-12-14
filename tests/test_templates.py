@@ -290,33 +290,79 @@ def _feed(monkeypatch, answers):
     monkeypatch.setattr("builtins.input", lambda prompt: next(it))
 
 
+def _put_checklist_template(db):
+    """A vault checklist template (the migrated ``todo`` built-in used to be this)."""
+    put_entry(
+        "${items}",
+        idx=0,
+        shortcut="shopping",
+        title="Shopping list",
+        extra={
+            "type": "template",
+            "fields": [
+                {"key": "name", "ask": "List name", "required": True},
+                {
+                    "key": "items",
+                    "ask": "Items (one per line)",
+                    "kind": "checklist",
+                    "required": True,
+                },
+            ],
+            "output": {"title": "${name}", "type": "list"},
+        },
+    )
+
+
 def test_add_from_reads_checklist_inline(db, monkeypatch):
+    _put_checklist_template(db)
     _feed(monkeypatch, ["groceries", "", "milk", "eggs", ""])  # empty items asks again
     monkeypatch.setattr(memo, "launch_editor", lambda path: pytest.fail("editor opened"))
-    _add("todo")
+    _add("shopping")
     assert db.get_latest_entry().content == "- [ ] milk\n- [ ] eggs"
 
 
 def test_add_from_editor_command_opens_editor(db, monkeypatch):
+    _put_checklist_template(db)
     _feed(monkeypatch, ["groceries", ":e"])
 
     def fake_editor(path):
         Path(path).write_text("milk\n")
 
     monkeypatch.setattr(memo, "launch_editor", fake_editor)
-    _add("todo")
+    _add("shopping")
     assert db.get_latest_entry().content == "- [ ] milk"
 
 
 def test_add_from_aborts_when_required_editor_field_left_empty(db, monkeypatch, capsys):
+    _put_checklist_template(db)
     _feed(monkeypatch, ["groceries", ":e"])
     opened = []
     monkeypatch.setattr(memo, "launch_editor", lambda path: opened.append(path))
     with pytest.raises(typer.Exit):
-        _add("todo")
+        _add("shopping")
     assert len(opened) == 1
     assert "items is required" in capsys.readouterr().err
-    assert db.get_latest_entry() is None
+    row = db.get_latest_entry()
+    assert row is not None and row.props["type"] == "template"  # only the seeded template
+
+
+def test_add_from_todo_template_saves_one_todo_entry(db, monkeypatch):
+    _feed(monkeypatch, ["buy milk", "today"])
+    monkeypatch.setattr(memo, "launch_editor", lambda path: pytest.fail("editor opened"))
+    _add("todo")
+    row = db.get_latest_entry()
+    assert row.title == "buy milk"
+    assert row.content == "buy milk"
+    assert row.props["type"] == "todo"
+    assert "todo" in (row.tags or "").split(",")
+    assert row.props["due"]  # "today" resolved to an actual date
+
+
+def test_add_from_todo_template_merges_extra_tags(db, monkeypatch):
+    _feed(monkeypatch, ["buy milk", ""])
+    _add("todo", tag=["buy"])
+    row = db.get_latest_entry()
+    assert row.tags.split(",") == ["todo", "buy"]
 
 
 def test_add_from_ctrl_c_on_prompt_aborts(db, monkeypatch, capsys):
