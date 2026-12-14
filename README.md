@@ -146,6 +146,14 @@ The single-letter command aliases are reserved and cannot be used as entry short
 
 Other short flags are per command: `-s` is `--shortcut` on `add` but `--show` on `pick`. `koda <command> -h` lists every option.
 
+To make such an option the default, `koda config set` writes it to `~/.config/koda/config.toml`. List-valued keys take a JSON array and replace the old value in full — e.g. to show every frontmatter key in use:
+
+```bash
+koda g set list.columns '["idx", "sc", "tags", "content", "*"]'   # quote it so the shell leaves `*` alone
+```
+
+Details in [Configuration](docs/configuration.md).
+
 ## Shell completion
 
 Tab completion reads your vault and suggests what you actually store:

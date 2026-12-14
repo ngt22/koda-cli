@@ -103,7 +103,15 @@ def config_set_cmd(
     ),
     value: str = typer.Argument(..., help="New value.", autocompletion=complete_config_value),
 ) -> None:
-    """Write a setting to the config file."""
+    """Write a setting to the config file.
+
+    List-valued keys take a JSON array, and the new list replaces the old
+    one entirely — e.g. to add the "*" column:
+
+    koda config set list.columns '["idx", "sc", "tags", "content", "*"]'
+
+    Quote the value so the shell leaves "*" and commas alone.
+    """
     _require_key(key)
     try:
         coerced = ConfigManager.coerce(key, value)

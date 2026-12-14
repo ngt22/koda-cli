@@ -12,7 +12,7 @@ rows = 1          # content preview lines (0 = all)
 truncate = 80     # max chars per line (0 = no truncation)
 sort_by = "idx"   # default sort column
 desc = false      # sort direction
-columns = ["idx", "sc", "tags", "content"]   # idx is required; available: idx, uid, sc, tags, title, content, created_at
+columns = ["idx", "sc", "tags", "content"]   # idx is required; built-ins: idx, uid, sc, tags, title, content, created_at; any frontmatter key may be used, and "*" expands in place to all frontmatter keys in use
 display = "title" # content column mode: title | body | full | both
 
 [vault]
@@ -27,6 +27,12 @@ confirm_remote = true   # ask before `koda x` runs an unreviewed (source=remote)
 ```
 
 Priority order: **CLI flags > environment variables > config file > built-in defaults**
+
+`koda config set` (alias `koda g set`) writes these keys from the command line. List-valued keys take a JSON array and replace the old value in full:
+
+```bash
+koda g set list.columns '["idx", "sc", "tags", "content", "*"]'   # quote it so the shell leaves `*` alone
+```
 
 With `defaults.cmd = "exec"`, `koda <ref> [args…]` runs the entry like `koda x <ref> [args…]` (`-n`, `-V`, `-f` and `--` work the same, and unreviewed remote entries still prompt). Bare `koda` never executes: it prints the latest entry's body as with `raw`. A ref that matches no entry is an error, so a mistyped subcommand such as `koda lsit` runs nothing — unless it happens to match a shortcut. `koda pick` without an action flag executes the selection.
 

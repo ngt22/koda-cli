@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Documented how to set list-valued config keys (`list.columns`) with
+  `koda config set`: the `config set` help, README, and configuration docs now
+  show the JSON-array syntax, including the `*` sentinel.
+
 ## [0.8.4] - 2026-12-14
 
 ### Added
