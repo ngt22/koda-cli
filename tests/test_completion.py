@@ -1,8 +1,13 @@
 """Shell completion: shortcuts, tags, types, templates, config; and the end-to-end zsh output."""
 
-import click
 import pytest
 from _helpers import put_entry
+
+try:
+    from typer._click import Command, Context  # typer >= 0.26 vendors click
+except ImportError:
+    from click import Command, Context
+
 from typer.testing import CliRunner
 
 from koda import completion
@@ -92,7 +97,7 @@ def test_top_level_still_lists_commands(seeded):
 
 
 def _value_ctx(**params):
-    ctx = click.Context(click.Command("set"))
+    ctx = Context(Command("set"))
     ctx.params = params
     return ctx
 
