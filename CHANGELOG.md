@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.5] - 2026-12-14
 
+### Changed
+- **Behavior change:** the built-in `todo` template now saves one todo per
+  entry (`type: todo`, titled with the item, optional `due` prop) instead of a
+  single checklist entry (`type: list`). Mark a todo done with `koda tag <ref>
+  done` and list open ones with `koda l -t todo -T done`. Existing checklist
+  entries keep working; add several todos in one go with a shell loop, e.g.
+  `while read x; do koda add --from todo -V "item=$x"; done`.
+
 ### Fixed
 - `koda config` and config-value shell completion no longer fail with
   `ModuleNotFoundError: No module named 'click'`: `completion` now imports

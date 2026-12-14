@@ -1,13 +1,14 @@
 ---
-title: Todo list
-description: A checklist; one item per line
+title: Todo
+description: One todo per entry; mark done with `koda tag <ref> done`
 type: template
 fields:
-- {key: name, ask: "List name", required: true}
-- {key: items, ask: "Items (one per line)", kind: checklist, required: true}
+- {key: item, ask: "Todo", required: true}
+- {key: due, ask: "Due date (YYYY-MM-DD or 'today')", kind: date}
 output:
-  title: "${name}"
-  type: list
+  title: "${item}"
+  type: todo
   tags: [todo]
+  props: [due]
 ---
-${items}
+${item}
