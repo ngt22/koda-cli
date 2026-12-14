@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `koda config` and config-value shell completion no longer fail with
+  `ModuleNotFoundError: No module named 'click'`: `completion` now imports
+  `Context` from the click vendored by typer (`typer._click`, typer >= 0.26),
+  falling back to the standalone `click` package.
+
 ### Added
 - Documented how to set list-valued config keys (`list.columns`) with
   `koda config set`: the `config set` help, README, and configuration docs now

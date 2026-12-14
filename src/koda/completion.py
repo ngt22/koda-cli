@@ -8,7 +8,11 @@ import io
 import re
 from collections.abc import Iterator
 
-import click
+try:
+    from typer._click import Context  # typer >= 0.26 vendors click
+except ImportError:
+    from click import Context
+
 from rich.cells import cell_len, set_cell_size
 from rich.markup import escape
 
@@ -120,7 +124,7 @@ def complete_config_key(incomplete: str) -> list[str]:
     return list(_filter(ALL_KEYS, incomplete))
 
 
-def complete_config_value(ctx: click.Context, incomplete: str) -> list[str]:
+def complete_config_value(ctx: Context, incomplete: str) -> list[str]:
     """Values for the key already typed: `koda config set <key> <TAB>`."""
     key = ctx.params.get("key") if ctx is not None else None
     if not isinstance(key, str):
