@@ -13,6 +13,12 @@ from koda.main import app
 # -- helpers -------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _posix(monkeypatch):
+    """Run on the POSIX path unless a test opts into Windows (issue #199)."""
+    monkeypatch.setattr(runtime, "_WINDOWS", False)
+
+
 def _which_uv(name):
     return "/usr/bin/uv" if name == "uv" else None
 
@@ -190,3 +196,59 @@ class TestUpdateSubcommand:
         assert called
         out = capsys.readouterr().out
         assert "uv" in out
+
+
+# -- Windows: print the command instead of running it (issue #199) ------------
+
+
+class TestRunUpdateWindows:
+    @pytest.fixture(autouse=True)
+    def _windows(self, monkeypatch):
+        monkeypatch.setattr(runtime, "_WINDOWS", True)
+
+        def fail_run(*_args, **_kwargs):
+            raise AssertionError("subprocess.run must not be called on Windows")
+
+        monkeypatch.setattr(runtime.subprocess, "run", fail_run)
+
+    @pytest.mark.parametrize(
+        ("method", "expected"),
+        [
+            ("uv", "uv tool upgrade koda-cli"),
+            ("pipx", "pipx upgrade koda-cli"),
+            ("pip", "python3 -m pip install --upgrade koda-cli"),
+        ],
+    )
+    def test_prints_command_without_running(self, monkeypatch, capsys, method, expected):
+        monkeypatch.setattr(runtime, "detect_install_method", lambda: method)
+        with pytest.raises(typer.Exit) as exc:
+            runtime.run_update()
+        assert exc.value.exit_code == 0
+        out = capsys.readouterr().out
+        assert f"Detected install: {method}" in out
+        assert "cannot replace its own running executable" in out
+        assert expected in out
+
+    def test_venv_pip_quotes_path_with_spaces(self, monkeypatch, capsys):
+        monkeypatch.setattr(runtime, "detect_install_method", lambda: "venv-pip")
+        exe = r"C:\Program Files\koda venv\Scripts\python.exe"
+        monkeypatch.setattr(runtime.sys, "executable", exe)
+        with pytest.raises(typer.Exit) as exc:
+            runtime.run_update()
+        assert exc.value.exit_code == 0
+        out = capsys.readouterr().out
+        assert f'"{exe}" -m pip install --upgrade koda-cli' in out
+
+    def test_unknown_method_still_exits_1(self, monkeypatch, capsys):
+        monkeypatch.setattr(runtime, "detect_install_method", lambda: None)
+        with pytest.raises(typer.Exit) as exc:
+            runtime.run_update()
+        assert exc.value.exit_code == 1
+        assert "Could not detect" in capsys.readouterr().out
+
+    def test_update_subcommand_exits_0(self, monkeypatch, capsys):
+        monkeypatch.setattr(runtime, "detect_install_method", lambda: "uv")
+        with pytest.raises(SystemExit) as exc:
+            app(["update"])
+        assert exc.value.code in (0, None)
+        assert "uv tool upgrade koda-cli" in capsys.readouterr().out

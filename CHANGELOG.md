@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `koda exec` on Windows now passes the memo body to the shell as a single
+  argument. `os.execvp` does not quote arguments on Windows, so
+  `sh -c "ssh -N -L ... dt"` reached the shell as `sh -c ssh -N -L ... dt` and
+  only `ssh` ran. On Windows the command now runs via `subprocess` and koda
+  exits with its return code (130 on Ctrl-C); other platforms still use
+  `os.execvp` (#198).
+- `koda update` (and `koda --update`) on Windows no longer leaves the old
+  `koda.exe` in place. The running executable is locked, so uv, pipx and pip
+  upgraded the package but failed to overwrite the entry point ("os error 32").
+  On Windows koda now prints the detected install method and the exact upgrade
+  command to run yourself, and exits with code 0; other platforms still run the
+  upgrade (#199).
+
 ## [0.8.5] - 2026-12-14
 
 ### Changed

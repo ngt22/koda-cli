@@ -21,6 +21,9 @@ from .db import DatabaseError, MemoDatabase
 from .models import VALID_SORT_COLUMNS, MemoRow
 from .reconcile import reconcile_all
 
+# Windows locks the running koda.exe, so koda cannot upgrade itself (issue #199).
+_WINDOWS = os.name == "nt"
+
 __app_name__ = "koda"
 __version__ = version("koda-cli")
 
@@ -267,6 +270,18 @@ def run_update() -> None:
         "venv-pip": [sys.executable, "-m", "pip", "install", "--upgrade", "koda-cli"],
         "pip": ["python3", "-m", "pip", "install", "--upgrade", "koda-cli"],
     }[method]
+    if _WINDOWS:
+        # The upgrade cannot replace the running koda.exe ("os error 32"), so the
+        # package would update while the exe on PATH stays old. Hand it to the user.
+        console.print(f"[cyan]Detected install: {method}[/cyan]")
+        console.print(
+            "koda cannot replace its own running executable on Windows, "
+            "so run this command yourself:"
+        )
+        console.print(
+            f"  {subprocess.list2cmdline(cmd)}", markup=False, highlight=False, soft_wrap=True
+        )
+        raise typer.Exit(code=0)
     console.print(f"[cyan]Detected install: {method}[/cyan] — running: {' '.join(cmd)}")
     try:
         result = subprocess.run(cmd)

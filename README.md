@@ -190,6 +190,8 @@ uv tool upgrade koda-cli
 pipx upgrade koda-cli
 ```
 
+On Windows, koda can't replace its own running `koda.exe`, so `koda update` only prints the upgrade command for your install method; run it yourself.
+
 Installed with plain `pip`? Don't use self-update: it runs `pip install --upgrade koda-cli`, which asks PyPI, and koda is not published there. Run `pip install --upgrade "git+https://github.com/ngt22/koda-cli.git"` instead.
 
 Coming from the older SQLite-based koda? See [Migrating from the SQLite store](docs/storage.md#migrating-from-the-sqlite-store) to import your old SQLite database into the new Markdown vault.
