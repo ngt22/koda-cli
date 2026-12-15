@@ -37,6 +37,9 @@ from . import memo
 _GROUP_REF_RE = re.compile(r"^@\S+")
 _MAX_GROUP_DEPTH = 10
 
+# Windows os.exec* does not quote argv (issue #198); see _exec_shell.
+_WINDOWS = os.name == "nt"
+
 # $1, $@, ${1:-x} ... but not koda's own ${KEY} placeholders.
 _POSITIONAL_REF_RE = re.compile(r"\$(?:\d|[@*#]|\{\s*[\d@*#])")
 
@@ -155,6 +158,22 @@ def _run_group(plan: list[_GroupChild], shell: str) -> None:
             raise typer.Exit(code=result.returncode)
 
 
+def _exec_shell(shell: str, argv: list[str]) -> None:
+    """Replace the process with ``argv`` on POSIX; on Windows run it and exit with its code.
+
+    Windows ``os.exec*`` joins argv without quoting, so ``sh -c "a b"`` would reach
+    the shell as ``sh -c a b`` (issue #198); ``subprocess`` quotes each argument.
+    """
+    if not _WINDOWS:
+        os.execvp(shell, argv)
+        return
+    try:
+        result = subprocess.run(argv)
+    except KeyboardInterrupt:
+        raise typer.Exit(code=130) from None
+    raise typer.Exit(code=result.returncode)
+
+
 def _run_pick_action(action: str, ref: str) -> None:
     if action == "raw":
         emit_raw(ref)
@@ -267,7 +286,7 @@ def exec_memo(
         return
     _confirm_remote([row], force, "This entry was", ref if ref is not None else str(row.idx))
     _validate_shell(shell)
-    os.execvp(shell, argv)
+    _exec_shell(shell, argv)
 
 
 @app.command(rich_help_panel="Core")

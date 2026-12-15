@@ -9,7 +9,13 @@ import shutil
 import subprocess
 import sys
 
+import pytest
+import typer
 from _helpers import build_vault
+from typer.testing import CliRunner
+
+from koda.commands import exec as exec_mod
+from koda.main import app
 
 ENV_KEYS = ("PATH", "HOME")
 
@@ -262,3 +268,70 @@ def test_trailing_unknown_option_passes_through(tmp_path):
     result = _run_x(tmp_path, "docker compose up -d", extra=("1", "--build", "-n"))
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip().endswith(" --build")
+
+
+# --- Windows: run via subprocess instead of os.execvp (issue #198) ---
+#
+# Windows ``os.exec*`` does not quote argv, so ``sh -c "<body>"`` would split the
+# body. These run in-process with the module's ``_WINDOWS`` flag patched (patching
+# ``os.name`` itself breaks pathlib) and the process calls mocked.
+
+
+class _Proc:
+    def __init__(self, returncode):
+        self.returncode = returncode
+
+
+@pytest.fixture
+def proc_calls(monkeypatch):
+    """Record ``subprocess.run`` / ``os.execvp`` calls made by ``exec``."""
+    calls = {"run": [], "execvp": [], "returncode": 0}
+
+    def fake_run(argv, *args, **kwargs):
+        calls["run"].append(argv)
+        return _Proc(calls["returncode"])
+
+    monkeypatch.setattr(exec_mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(exec_mod.os, "execvp", lambda f, argv: calls["execvp"].append((f, argv)))
+    return calls
+
+
+@pytest.mark.parametrize("code", [0, 1, 255])
+def test_windows_runs_argv_via_subprocess_and_propagates_exit(proc_calls, monkeypatch, code):
+    proc_calls["returncode"] = code
+    argv = ["sh", "-c", "ssh -N -L 9119:localhost:9119 dt"]
+    monkeypatch.setattr(exec_mod, "_WINDOWS", True)
+    with pytest.raises(typer.Exit) as exc:
+        exec_mod._exec_shell("sh", argv)
+    assert exc.value.exit_code == code
+    assert proc_calls["run"] == [argv]
+    assert proc_calls["execvp"] == []
+
+
+def test_windows_keyboard_interrupt_exits_130(monkeypatch):
+    def interrupted(_argv):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(exec_mod.subprocess, "run", interrupted)
+    monkeypatch.setattr(exec_mod, "_WINDOWS", True)
+    with pytest.raises(typer.Exit) as exc:
+        exec_mod._exec_shell("sh", ["sh", "-c", "sleep 10"])
+    assert exc.value.exit_code == 130
+
+
+def test_posix_still_uses_execvp(proc_calls, monkeypatch):
+    argv = ["sh", "-c", "echo hi"]
+    monkeypatch.setattr(exec_mod, "_WINDOWS", False)
+    exec_mod._exec_shell("sh", argv)
+    assert proc_calls["execvp"] == [("sh", argv)]
+    assert proc_calls["run"] == []
+
+
+def test_windows_exec_command_passes_full_body_as_one_arg(seed, proc_calls, monkeypatch):
+    seed("ssh -N -L 9119:localhost:9119 dt", shortcut="tun")
+    proc_calls["returncode"] = 7
+    monkeypatch.setattr(exec_mod, "_WINDOWS", True)
+    result = CliRunner().invoke(app, ["x", "tun"])
+    assert result.exit_code == 7, result.output
+    assert proc_calls["run"] == [["sh", "-c", "ssh -N -L 9119:localhost:9119 dt"]]
+    assert proc_calls["execvp"] == []

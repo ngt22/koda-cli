@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `koda exec` on Windows now passes the memo body to the shell as a single
+  argument. `os.execvp` does not quote arguments on Windows, so
+  `sh -c "ssh -N -L ... dt"` reached the shell as `sh -c ssh -N -L ... dt` and
+  only `ssh` ran. On Windows the command now runs via `subprocess` and koda
+  exits with its return code (130 on Ctrl-C); other platforms still use
+  `os.execvp` (#198).
+
 ## [0.8.5] - 2026-12-14
 
 ### Changed
